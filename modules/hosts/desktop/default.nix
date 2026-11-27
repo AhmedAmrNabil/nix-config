@@ -144,6 +144,8 @@
         inputs.nix-index-database.homeModules.default
       ];
 
+      features.distrobox.nvidia = true;
+
       home.shellAliases = {
         "..." = "cd ../..";
         clock = "${lib.getExe pkgs.tty-clock} -tcDBC 4";

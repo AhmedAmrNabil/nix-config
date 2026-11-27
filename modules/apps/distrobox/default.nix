@@ -28,23 +28,44 @@
           -e '/^MimeType=/d' \
           ${vscode}/share/applications/code.desktop > $out/code-ros.desktop
       '';
+
+      # NVIDIA compatibility libraries for ROS GUI applications
+      nvidia = config.features.distrobox.nvidia;
+
+      nvidiaCompatLibs = [
+        "libdrm.so.2"
+        "libdbus-1.so.3"
+        "libX11.so.6"
+        "libxcb.so.1"
+        "libXau.so.6"
+        "libXdmcp.so.6"
+      ];
+
+      nvidiaHooks = [
+        "mkdir -p /usr/local/lib/nvidia-compat"
+      ]
+      ++ map (
+        l: "ln -sfn /usr/lib/x86_64-linux-gnu/${l} /usr/local/lib/nvidia-compat/${l}"
+      ) nvidiaCompatLibs;
+
     in
     {
-      xdg.dataFile."applications/code-ros.desktop".source = "${code-ros-desktop}/code-ros.desktop";
-      programs.distrobox = {
-        enable = true;
-        enableSystemdUnit = true;
-        settings = {
-          container_manager = "docker";
-        };
-        containers = {
-          ros = {
+      options.features.distrobox.nvidia = lib.mkEnableOption "NVIDIA GPU passthrough for distrobox containers";
+
+      config = {
+        xdg.dataFile."applications/code-ros.desktop".source = "${code-ros-desktop}/code-ros.desktop";
+        programs.distrobox = {
+          enable = true;
+          enableSystemdUnit = true;
+          settings = {
+            container_manager = "docker";
+          };
+          containers.ros = {
             # if gui apps show blackscreen try this env var
             # LD_LIBRARY_PATH=/usr/local/lib/nvidia-compat
             # if it still doesnt work try this env var
             # LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH <app>
             additional_packages = "ros-noetic-moveit ros-noetic-ruckig";
-            additional_flags = "--device nvidia.com/gpu=all";
             image = "docker.io/osrf/ros:noetic-desktop-full";
             home = "${home}/ros-home";
             exported_bins = "/usr/local/bin/code-ros";
@@ -53,18 +74,14 @@
               "ln -sfn ${home}/.nix-profile/bin/fish /usr/local/bin/fish"
               "grep -qx /usr/local/bin/fish /etc/shells || echo /usr/local/bin/fish >> /etc/shells"
               "chsh -s /usr/local/bin/fish ${config.home.username}"
-              # fix nvidia shit
-              "mkdir -p /usr/local/lib/nvidia-compat"
-              "ln -sfn /usr/lib/x86_64-linux-gnu/libdrm.so.2 /usr/local/lib/nvidia-compat/libdrm.so.2"
-              "ln -sfn /usr/lib/x86_64-linux-gnu/libdbus-1.so.3 /usr/local/lib/nvidia-compat/libdbus-1.so.3"
-              "ln -sfn /usr/lib/x86_64-linux-gnu/libX11.so.6 /usr/local/lib/nvidia-compat/libX11.so.6"
-              "ln -sfn /usr/lib/x86_64-linux-gnu/libxcb.so.1 /usr/local/lib/nvidia-compat/libxcb.so.1"
-              "ln -sfn /usr/lib/x86_64-linux-gnu/libXau.so.6 /usr/local/lib/nvidia-compat/libXau.so.6"
-              "ln -sfn /usr/lib/x86_64-linux-gnu/libXdmcp.so.6 /usr/local/lib/nvidia-compat/libXdmcp.so.6"
-            ];
+            ]
+            ++ lib.optionals nvidia nvidiaHooks;
             volume = lib.concatStringsSep " " [
               "${home}/.config:${home}/ros-home/.config"
             ];
+          }
+          // lib.optionalAttrs nvidia {
+            additional_flags = "--device nvidia.com/gpu=all";
           };
         };
       };

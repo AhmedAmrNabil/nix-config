@@ -15,6 +15,7 @@
         nix-cfg
         users
         kde
+        docker
         catppuccin
       ];
 
@@ -66,31 +67,22 @@
       pkgsUnstable,
       ...
     }:
-    let
-      # Discord with Vencord and autoscroll
-      discord = pkgs.discord.override {
-        withVencord = true;
-        withOpenASAR = true;
-        enableAutoscroll = true;
-        # workaround for keybinds not working in wayland
-        commandLineArgs = "--ozone-platform=x11";
-        vencord = pkgsUnstable.vencord;
-      };
-    in
     {
       imports = with self.homeModules; [
-        shell
+        btop
+        catppuccin
+        discord
+        distrobox
         foot
+        git
+        micro
         microsoft-edge
         nh
         reboot-to-windows
-        vscode
-        spotify
         rofi
-        btop
-        git
-        micro
-        catppuccin
+        shell
+        spotify
+        vscode
       ];
 
       home.packages =
@@ -105,9 +97,6 @@
         ]
         ++ (with pkgsUnstable; [
           google-antigravity-cli
-        ])
-        ++ [
-          discord
-        ];
+        ]);
     };
 }
