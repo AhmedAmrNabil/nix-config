@@ -65,7 +65,18 @@
             # LD_LIBRARY_PATH=/usr/local/lib/nvidia-compat
             # if it still doesnt work try this env var
             # LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH <app>
-            additional_packages = "ros-noetic-moveit ros-noetic-ruckig";
+            additional_packages = lib.concatStringsSep " " [
+              "ros-noetic-moveit"
+              "ros-noetic-ruckig"
+              "ros-noetic-ros-controllers"
+              "ros-noetic-navigation"
+              "ros-noetic-slam-gmapping"
+              "ros-noetic-robot-pose-ekf"
+              "ros-noetic-teb-local-planner"
+              "ros-noetic-explore-lite"
+              "ros-noetic-teleop-twist-keyboard"
+              "python3-vcstool"
+            ];
             image = "docker.io/osrf/ros:noetic-desktop-full";
             home = "${home}/ros-home";
             exported_bins = "/usr/local/bin/code-ros";
