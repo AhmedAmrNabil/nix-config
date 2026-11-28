@@ -7,82 +7,24 @@
       buildDate = "${builtins.substring 0 4 d}-${builtins.substring 4 2 d}-${builtins.substring 6 2 d}";
 
       variants = [
+        /*nixfmt:disable*/
         # AOSP Variants
-        {
-          name = "aosp";
-          romType = "aosp";
-          withRoot = false;
-          rootSolution = "none";
-          withSusfs = false;
-        }
-        {
-          name = "resukisu-aosp";
-          romType = "aosp";
-          withRoot = true;
-          rootSolution = "resukisu";
-          withSusfs = false;
-        }
-        {
-          name = "ksu-next-aosp";
-          romType = "aosp";
-          withRoot = true;
-          rootSolution = "ksu-next";
-          withSusfs = false;
-        }
-        {
-          name = "resukisu-susfs-aosp";
-          romType = "aosp";
-          withRoot = true;
-          rootSolution = "resukisu";
-          withSusfs = true;
-        }
-        {
-          name = "ksu-next-susfs-aosp";
-          romType = "aosp";
-          withRoot = true;
-          rootSolution = "ksu-next";
-          withSusfs = true;
-        }
+        { name = "aosp"; romType = "aosp"; withRoot = false; rootSolution = "none"; withSusfs = false; }
+        { name = "resukisu-aosp"; romType = "aosp"; withRoot = true; rootSolution = "resukisu"; withSusfs = false; } 
+        { name = "ksu-next-aosp"; romType = "aosp"; withRoot = true; rootSolution = "ksu-next"; withSusfs = false; } 
+        { name = "resukisu-susfs-aosp"; romType = "aosp"; withRoot = true; rootSolution = "resukisu"; withSusfs = true; } 
+        { name = "ksu-next-susfs-aosp"; romType = "aosp"; withRoot = true; rootSolution = "ksu-next"; withSusfs = true; }
 
         # One UI Variants (mapped to 'main' on stock)
-        {
-          name = "oneui";
-          romType = "oneui";
-          withRoot = false;
-          rootSolution = "none";
-          withSusfs = false;
-        }
-        {
-          name = "resukisu-oneui";
-          romType = "oneui";
-          withRoot = true;
-          rootSolution = "resukisu";
-          withSusfs = false;
-        }
-        {
-          name = "ksu-next-oneui";
-          romType = "oneui";
-          withRoot = true;
-          rootSolution = "ksu-next";
-          withSusfs = false;
-        }
-        {
-          name = "resukisu-susfs-oneui";
-          romType = "oneui";
-          withRoot = true;
-          rootSolution = "resukisu";
-          withSusfs = true;
-        }
-        {
-          name = "ksu-next-susfs-oneui";
-          romType = "oneui";
-          withRoot = true;
-          rootSolution = "ksu-next";
-          withSusfs = true;
-        }
+        { name = "oneui"; romType = "oneui"; withRoot = false; rootSolution = "none"; withSusfs = false; }
+        { name = "resukisu-oneui"; romType = "oneui"; withRoot = true; rootSolution = "resukisu"; withSusfs = false; }
+        { name = "ksu-next-oneui"; romType = "oneui"; withRoot = true; rootSolution = "ksu-next"; withSusfs = false; }
+        { name = "resukisu-susfs-oneui"; romType = "oneui"; withRoot = true; rootSolution = "resukisu"; withSusfs = true; }
+        { name = "ksu-next-susfs-oneui"; romType = "oneui"; withRoot = true; rootSolution = "ksu-next"; withSusfs = true; }
+        /*nixfmt:enable*/
       ];
 
-      allPackages = lib.listToAttrs (
+      allA52sKernelPackages = lib.listToAttrs (
         map (v: {
           name = "a52sxq-kernel-${v.name}";
           value = pkgs.callPackage ../packages/a52sxq-kernel/package.nix {
@@ -96,15 +38,20 @@
           };
         }) variants
       );
+
+      autoPackages = lib.filterAttrs (_: v: lib.isDerivation v) (
+        lib.removeAttrs (lib.packagesFromDirectoryRecursive {
+          inherit (pkgs) callPackage newScope;
+          directory = ../packages;
+        }) [ "kdeconnect-kde" ]
+      );
     in
     {
       packages =
-        lib.filterAttrs (_: v: lib.isDerivation v) (
-          lib.packagesFromDirectoryRecursive {
-            inherit (pkgs) callPackage newScope;
-            directory = ../packages;
-          }
-        )
-        // allPackages;
+        allA52sKernelPackages
+        // autoPackages
+        // {
+          kdeconnect-kde = pkgs.kdePackages.callPackage ../packages/kdeconnect-kde/package.nix { };
+        };
     };
 }
