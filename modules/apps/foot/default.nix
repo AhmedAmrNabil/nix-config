@@ -4,10 +4,10 @@
       enable = true;
       settings = {
         main = {
-          font = "JetbrainsMono nerd font:size=14";
-          font-bold = "JetbrainsMono nerd font:size=14";
+          font = "JetBrainsMono Nerd Font:size=14,Noto Sans Arabic:size=14";
+          font-bold = "JetBrainsMono Nerd Font:weight=bold:size=14,Noto Sans Arabic:weight=bold:size=14";
           box-drawings-uses-font-glyphs = "no";
-          dpi-aware = "yes";
+          dpi-aware = "no";
           initial-window-size-pixels = "1200x700";
           pad = "3x0 center";
         };
