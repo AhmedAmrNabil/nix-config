@@ -68,6 +68,8 @@
             additional_packages = lib.concatStringsSep " " [
               "ros-noetic-moveit"
               "ros-noetic-ruckig"
+              "ros-noetic-rqt"
+              "ros-noetic-rqt-common-plugins"
               "ros-noetic-ros-controllers"
               "ros-noetic-navigation"
               "ros-noetic-slam-gmapping"
@@ -89,6 +91,9 @@
             ++ lib.optionals nvidia nvidiaHooks;
             volume = lib.concatStringsSep " " [
               "${home}/.config:${home}/ros-home/.config"
+              "${home}/.bashrc:${home}/ros-home/.bashrc:ro"
+              "${home}/.profile:${home}/ros-home/.profile:ro"
+              "${home}/.bash_profile:${home}/ros-home/.bash_profile:ro"
             ];
           }
           // lib.optionalAttrs nvidia {
