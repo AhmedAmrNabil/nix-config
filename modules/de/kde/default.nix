@@ -3,6 +3,8 @@
     {
       pkgs,
       username,
+      self',
+      lib,
       ...
     }:
     let
@@ -22,11 +24,14 @@
       powerManagement.enable = true;
 
       programs.kdeconnect.enable = true;
+      programs.kdeconnect.package = lib.mkForce self'.packages.kdeconnect-kde;
 
       environment.systemPackages = [
         kdePackages.sddm-kcm
         kdePackages.kdialog
         kdePackages.partitionmanager
+        pkgs.scrcpy
+        pkgs.android-tools
         pkgs.unrar
       ];
 
