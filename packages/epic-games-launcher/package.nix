@@ -15,6 +15,7 @@
   gdk-pixbuf,
   libx11,
   libxi,
+  libxkbcommon,
   dbus,
   libGL,
   libayatana-appindicator,
@@ -113,11 +114,18 @@ steam.buildRuntimeEnv {
     ++ extraPkgs pkgs;
   inherit extraLibraries;
 
+  # sdl2-compat dlopens libSDL3.so.0, which requires libxkbcommon V_1.10.0,
+  # but GE-Proton prepends an older bundled libxkbcommon.so.0 to LD_LIBRARY_PATH.
+  extraProfile = ''
+    export LD_PRELOAD="${lib.getLib libxkbcommon}/lib/libxkbcommon.so.0''${LD_PRELOAD:+:$LD_PRELOAD}"
+  '';
+
   extraEnv = {
     EGL_DISABLE_SELF_UPDATE = "1";
     # The env only provides 64-bit libraries, which is all Wine's new WoW64 mode needs.
     # The launcher doesn't always enable it by itself.
     PROTON_USE_WOW64 = "1";
+    PROTON_PREFER_SDL = "1";
   }
   // extraEnv;
 
