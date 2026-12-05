@@ -146,7 +146,7 @@
   "editor.cursorBlinking": "expand",
   "editor.cursorSmoothCaretAnimation": "on",
   "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "editor.fontFamily": "'JetBrainsMono Nerd Font', \"segoe ui\", monospace",
+  "editor.fontFamily": "'JetBrainsMono Nerd Font',\"Noto Sans Arabic\",\"segoe ui\", monospace",
   "editor.fontLigatures": false,
   "editor.fontSize": 18,
   "editor.fontVariations": true,
@@ -205,10 +205,21 @@
   "git.autofetch": true,
   "git.ignoreMissingGitWarning": true,
   "git.openRepositoryInParentFolders": "always",
+  "github.copilot.enable": {
+    "*": true,
+    "markdown": false,
+    "plaintext": false,
+    "python": true,
+    "scminput": false
+  },
   "github.copilot.nextEditSuggestions.enabled": true,
   "githubPullRequests.pullBranch": "never",
   "githubPullRequests.terminalLinksHandler": "github",
   "gitlens.ai.gitkraken.model": "gemini:gemini-2.0-flash",
+  "hexeditor.columnWidth": 16,
+  "hexeditor.defaultEndianness": "little",
+  "hexeditor.inspectorType": "aside",
+  "hexeditor.showDecodedText": true,
   "http.proxyStrictSSL": false,
   "idf.enableCCache": true,
   "idf.hasWalkthroughBeenShown": true,
@@ -235,6 +246,8 @@
     "https://zardui.com/": true
   },
   "jupyter.askForKernelRestart": false,
+  "kotlin.debugAdapter.enabled": false,
+  "kotlin.languageServer.enabled": false,
   "latex-workshop.formatting.latex": "latexindent",
   "livePreview.hostIP": "192.168.1.5",
   "loccy.annotations.showMissingTranslationsWarning": false,
@@ -245,12 +258,20 @@
   "nix.serverSettings": {
     "nixd": {
       "formatting": {
-        "command": ["nixfmt"]
+        "command": [
+          "nixfmt"
+        ]
       },
       "nixpkgs": {
         "expr": "import (builtins.getFlake \"/home/btngana/dotfiles\").inputs.nixpkgs {}"
       },
       "options": {
+        "flake-parts": {
+          "expr": "(builtins.getFlake \"/home/btngana/dotfiles\").debug.options"
+        },
+        "flake-parts2": {
+          "expr": "(builtins.getFlake \"/home/btngana/dotfiles\").currentSystem.options"
+        },
         "home-manager": {
           "expr": "(builtins.getFlake \"/home/btngana/dotfiles\").homeConfigurations.\"btngana@desktop-nixos\".options"
         },
@@ -259,6 +280,11 @@
         }
       }
     }
+  },
+  "notebook.editorOptionsCustomizations": {
+    "editor.indentSize": 4,
+    "editor.insertSpaces": true,
+    "editor.tabSize": 4
   },
   "platformio-ide.disablePIOHomeStartup": true,
   "platformio-ide.useBuiltinPIOCore": false,
@@ -272,6 +298,9 @@
   ],
   "qt-qml.doNotAskForQmllsDownload": true,
   "remote.autoForwardPortsSource": "hybrid",
+  "remote.SSH.remotePlatform": {
+    "daedalus": "linux"
+  },
   "remote.SSH.useLocalServer": false,
   "scm.repositories.selectionMode": "single",
   "search.exclude": {
@@ -298,7 +327,6 @@
   "terminal.integrated.defaultProfile.linux": null,
   "terminal.integrated.defaultProfile.windows": "PowerShell",
   "terminal.integrated.enableMultiLinePasteWarning": "never",
-  "terminal.integrated.fontFamily": "JetbrainsMono nerd font",
   "terminal.integrated.fontSize": 18,
   "terminal.integrated.gpuAcceleration": "on",
   "terminal.integrated.lineHeight": 1,
@@ -384,7 +412,5 @@
     "**/.github/workflows/*.yaml",
     "**/.github/workflows/*.yml"
   ],
-  "remote.SSH.remotePlatform": {
-    "daedalus": "linux"
-  }
+  "antigravity.enableInlineDiff": false
 }
