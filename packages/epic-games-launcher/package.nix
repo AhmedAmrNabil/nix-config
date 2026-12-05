@@ -27,6 +27,7 @@ appimageTools.wrapType2 {
       glib.bin
       gnutls.out
       libgpg-error
+      python3
     ];
 
   extraBwrapArgs = [

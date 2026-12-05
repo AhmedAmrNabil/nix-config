@@ -16,6 +16,10 @@ let
 
   hosts = {
     desktop-nixos = defaultHost;
+    nixos-eac = defaultHost // {
+      hostName = "desktop-nixos";
+      hasStandaloneHome = false;
+    };
     laptop-nixos = defaultHost;
     wsl-nixos = defaultHost;
     daedalus = defaultHost;
@@ -53,7 +57,8 @@ in
         modules = [
           {
             nixpkgs.pkgs = pkgs;
-            networking.hostName = name;
+            # add custom hostname if provided, otherwise use the default hostname = key of the host
+            networking.hostName = host.hostName or name;
           }
           self.nixosModules.${name}
         ];

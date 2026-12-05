@@ -5,7 +5,7 @@
       ...
     }:
     {
-      imports = with self.nixosModules; [
+      imports = (with self.nixosModules; [
         # apps
         catppuccin
         distrobox
@@ -32,12 +32,25 @@
         nix-cfg
         nix-ld
         nvidia
+        secure-boot
         users
 
         # desktop environment
         # hyprland
         kde
+      ]) ++ [
+        inputs.eac-nix.nixosModules.update
       ];
+
+      # --------- Bootloader and updater ------------------
+      # make eac-nix track system updates
+      # and rebuild a new configuration with eac profile
+      # when the flake gets updated
+      programs.eac-nix.update = {
+        enable = true;
+        flake = self.outPath;
+        configuration = "nixos-eac";
+      };
       # --------- Networking ------------------
       # Hostname is defined in mkSystem, so it can be set per-host.
       networking.networkmanager.enable = true; # Easiest to use and most distros use this by default.
@@ -135,6 +148,7 @@
         nh
         only-office
         # quickshell
+        reboot-to-eac
         reboot-to-windows
         rofi
         scrcpy
