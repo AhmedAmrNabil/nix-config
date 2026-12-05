@@ -17,6 +17,9 @@
       programs.eac-nix.update.enable = lib.mkForce false;
 
       # Omit locally built out-of-tree modules (e.g. ddcci-driver); module.sig_enforce=1 blocks them
+      # if some modules configured in desktop-nixos had in tree signed modules
+      # then they will work file, else they won't load and will be ignored, which is the desired behavior
+      # ex: v4l2loopback is an out-of-tree module, but it has a signed in-tree module, so it will work fine
       boot.extraModulePackages = lib.mkForce [ ];
 
       programs.eac-nix = {
