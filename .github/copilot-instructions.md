@@ -2,4 +2,4 @@
 
 Follow all guidelines in:
 
-- ./COMMITS_AGENT.md
+- [agents.md](../agents.md)
