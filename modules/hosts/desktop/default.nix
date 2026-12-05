@@ -161,6 +161,7 @@
           gdu
           jq
           killall
+          opencode
           pciutils
           tty-clock
           usbutils
@@ -190,6 +191,7 @@
           xournalpp
           teams-for-linux
           heroic
+          kdePackages.kdenlive
 
           # gaming
           mangohud
@@ -208,6 +210,7 @@
           claude-desktop
           prismlauncher-9
           cisco-packet-tracer_9
+          epic-games-launcher
         ])
         ++ [
           gdu-clean
