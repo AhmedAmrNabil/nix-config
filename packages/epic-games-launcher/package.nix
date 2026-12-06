@@ -15,6 +15,7 @@
   gdk-pixbuf,
   libx11,
   libxi,
+  libxkbcommon,
   dbus,
   libGL,
   libayatana-appindicator,
@@ -100,31 +101,24 @@ steam.buildRuntimeEnv {
   extraPkgs =
     pkgs:
     with pkgs;
-    let
-      # GE-Proton prepends an older bundled libxkbcommon.so.0 onto LD_LIBRARY_PATH,
-      # shadowing the version needed by libSDL3.so.0 via DT_RUNPATH. Building sdl3
-      # with DT_RPATH ensures libSDL3 resolves Nixpkgs' libxkbcommon first.
-      sdl3-rpath = sdl3.overrideAttrs (old: {
-        postFixup = (old.postFixup or "") + ''
-          patchelf --force-rpath \
-            --set-rpath "$(patchelf --print-rpath "$lib/lib/libSDL3.so.0")" \
-            "$lib/lib/libSDL3.so.0"
-        '';
-      });
-      sdl2-rpath = SDL2.override { sdl3 = sdl3-rpath; };
-    in
     [
       python3
       xrandr
       gamemode
       mangohud
-      sdl2-rpath
+      SDL2
       libxcomposite
       libxxf86vm
       libgcrypt
     ]
     ++ extraPkgs pkgs;
   inherit extraLibraries;
+
+  # Workaround for GE-Proton#1080 / Proton#9939: GE-Proton prepends an older
+  # bundled libxkbcommon.so.0 onto LD_LIBRARY_PATH, breaking sdl2-compat -> libSDL3.
+  extraProfile = ''
+    export LD_PRELOAD="${lib.getLib libxkbcommon}/lib/libxkbcommon.so.0''${LD_PRELOAD:+:$LD_PRELOAD}"
+  '';
 
   extraEnv = {
     EGL_DISABLE_SELF_UPDATE = "1";
