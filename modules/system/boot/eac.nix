@@ -25,7 +25,7 @@
       xdg.desktopEntries.reboot-to-eac = {
         name = "Reboot to EAC Gaming";
         comment = "Restart the system and boot into the CachyOS EAC NixOS profile";
-        icon = "EpicGamesLauncher";
+        icon = ../../../assets/EAC.png;
         exec = "pkexec ${lib.getExe rebootToEac}";
         categories = [ "System" ];
         terminal = false;
