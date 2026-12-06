@@ -1,7 +1,10 @@
 { inputs, self, ... }: {
   flake.nixosModules.desktop-nixos =
     {
+      config,
+      lib,
       pkgs,
+      username,
       ...
     }:
     {
@@ -51,6 +54,67 @@
         flake = self.outPath;
         configuration = "nixos-eac";
       };
+
+      # temporary till i  upstream it to eac-nix fork
+      systemd.services.eac-nix-update = lib.mkIf config.programs.eac-nix.update.enable (
+        let
+          cfg = config.programs.eac-nix.update;
+          esp = config.boot.loader.efi.efiSysMountPoint;
+          target = "path:${toString cfg.flake}#nixosConfigurations.${cfg.configuration}.config.system.build";
+          updateWithNotify = pkgs.writeShellApplication {
+            name = "eac-nix-update";
+            runtimeInputs = [
+              pkgs.coreutils
+              config.nix.package
+              pkgs.util-linux
+            ];
+            text = ''
+              work=$(mktemp -d)
+              notify_user() {
+                local urgency=$1 summary=$2 body=$3
+                local uid gid id_out
+                uid=$(id -u ${lib.escapeShellArg username} 2>/dev/null) || return 0
+                gid=$(id -g ${lib.escapeShellArg username} 2>/dev/null) || return 0
+                if [[ -S /run/user/$uid/bus ]]; then
+                  if id_out=$(setpriv --reuid="$uid" --regid="$gid" --clear-groups \
+                    env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+                    XDG_RUNTIME_DIR="/run/user/$uid" \
+                    ${lib.getExe pkgs.libnotify} -p -a "EAC NixOS" -u "$urgency" -i system-software-update \
+                    "$summary" "$body" 2>&1); then
+                    printf 'Notification sent (id=%s): %s\n' "$id_out" "$summary"
+                  else
+                    printf 'Notification failed: %s\n' "$id_out" >&2
+                  fi
+                else
+                  printf 'No active user session bus at /run/user/%s/bus; skipping notification.\n' "$uid"
+                fi
+              }
+              on_exit() {
+                local rc=$?
+                rm -rf -- "$work"
+                if (( rc == 0 )); then
+                  notify_user normal "EAC generation ready" "nixos-eac finished building and updated the EAC boot entry."
+                else
+                  notify_user critical "EAC build failed (exit $rc)" "Check logs: journalctl -u eac-nix-update"
+                fi
+                exit "$rc"
+              }
+              trap on_exit EXIT
+
+              notify_user normal "EAC build started" "Building nixos-eac in the background..."
+
+              nix build --no-update-lock-file --max-jobs 1 --cores 2 \
+                --out-link "$work/system" ${lib.escapeShellArg "${target}.toplevel"}
+              nix build --no-update-lock-file --max-jobs 1 --cores 2 \
+                --out-link "$work/tool" ${lib.escapeShellArg "${target}.eacEspTool"}
+              "$work/tool/bin/eac-nix-esp" install ${lib.escapeShellArg esp} "$work/system"
+            '';
+          };
+        in
+        {
+          serviceConfig.ExecStart = lib.mkForce (lib.getExe updateWithNotify);
+        }
+      );
       # --------- Networking ------------------
       # Hostname is defined in mkSystem, so it can be set per-host.
       networking.networkmanager.enable = true; # Easiest to use and most distros use this by default.
