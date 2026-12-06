@@ -25,6 +25,8 @@
 
       programs.kdeconnect.enable = true;
       programs.kdeconnect.package = lib.mkForce self'.packages.kdeconnect-kde;
+      # open adb mdns port for kdeconnect-kde to work properly
+      networking.firewall.allowedUDPPorts = [ 5353 ];
 
       environment.systemPackages = [
         kdePackages.sddm-kcm

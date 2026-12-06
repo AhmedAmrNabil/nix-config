@@ -12,10 +12,15 @@
   libevdev,
   libfakekey,
   qtconnectivity,
-  android-tools,
   scrcpy,
+  androidenv,
   fetchFromGitHub,
 }:
+let
+  # use adb version that has mDNS support, which is required for this KDE Connect fork to work properly
+  android-tools = androidenv.androidPkgs.platform-tools;
+  scrcpy' = scrcpy.override { inherit android-tools; };
+in
 mkKdeDerivation {
   pname = "kdeconnect-kde";
   version = "28.08.2-unstable";
@@ -48,8 +53,6 @@ mkKdeDerivation {
     libei
     libevdev
     libfakekey
-    android-tools
-    scrcpy
   ];
 
   qtWrapperArgs = [
@@ -58,7 +61,7 @@ mkKdeDerivation {
     ":"
     "${lib.makeBinPath [
       android-tools
-      scrcpy
+      scrcpy'
     ]}"
   ];
 
