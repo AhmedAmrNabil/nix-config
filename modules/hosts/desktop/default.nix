@@ -70,44 +70,82 @@
             ];
             text = ''
               work=$(mktemp -d)
+              notify_id=""
+              last_line="Starting..."
+
               notify_user() {
-                local urgency=$1 summary=$2 body=$3
+                local urgency=$1 timeout=$2 summary=$3 body=$4 pct=''${5:-}
                 local uid gid id_out
                 uid=$(id -u ${lib.escapeShellArg username} 2>/dev/null) || return 0
                 gid=$(id -g ${lib.escapeShellArg username} 2>/dev/null) || return 0
-                if [[ -S /run/user/$uid/bus ]]; then
-                  if id_out=$(setpriv --reuid="$uid" --regid="$gid" --clear-groups \
-                    env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-                    XDG_RUNTIME_DIR="/run/user/$uid" \
-                    ${lib.getExe pkgs.libnotify} -p -a "EAC NixOS" -u "$urgency" -i system-software-update \
-                    "$summary" "$body" 2>&1); then
-                    printf 'Notification sent (id=%s): %s\n' "$id_out" "$summary"
-                  else
-                    printf 'Notification failed: %s\n' "$id_out" >&2
-                  fi
-                else
-                  printf 'No active user session bus at /run/user/%s/bus; skipping notification.\n' "$uid"
+                [[ -S /run/user/$uid/bus ]] || return 0
+
+                local -a args=(
+                  -p -a "EAC NixOS" -u "$urgency" -t "$timeout"
+                  -i system-software-update
+                )
+                [[ -n "$notify_id" ]] && args+=(-r "$notify_id")
+                [[ -n "$pct" ]] && args+=(-h "int:value:$pct")
+
+                if id_out=$(setpriv --reuid="$uid" --regid="$gid" --clear-groups \
+                  env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+                  XDG_RUNTIME_DIR="/run/user/$uid" \
+                  ${lib.getExe pkgs.libnotify} "''${args[@]}" "$summary" "$body" 2>/dev/null); then
+                  [[ "$id_out" =~ ^[0-9]+$ ]] && notify_id=$id_out
                 fi
               }
+
+              run_step() {
+                local stage=$1 pct=$2
+                shift 2
+                local last_push=0 now line clean
+                notify_user normal 0 "$stage" "Starting..." "$pct"
+
+                while IFS= read -r line; do
+                  printf '%s\n' "$line"
+                  [[ "$line" =~ ^/nix/store/ ]] && continue
+                  clean=$line
+                  while [[ "$clean" =~ (/nix/store/[0-9a-z]{32}-) ]]; do
+                    clean=''${clean//"''${BASH_REMATCH[1]}"/}
+                  done
+                  clean=''${clean//.drv/}
+                  [[ -z "$clean" ]] && continue
+                  last_line=''${clean:0:100}
+                  now=''${EPOCHSECONDS:-0}
+                  if (( now - last_push >= 1 )); then
+                    notify_user normal 0 "$stage" "$last_line" "$pct"
+                    last_push=$now
+                  fi
+                done < <("$@" 2>&1)
+                wait "$!"
+              }
+
               on_exit() {
                 local rc=$?
                 rm -rf -- "$work"
                 if (( rc == 0 )); then
-                  notify_user normal "EAC generation ready" "nixos-eac finished building and updated the EAC boot entry."
+                  notify_user normal 5000 "EAC generation ready" \
+                    "nixos-eac finished building and updated the EAC boot entry." 100
                 else
-                  notify_user critical "EAC build failed (exit $rc)" "Check logs: journalctl -u eac-nix-update"
+                  notify_user critical 0 "EAC build failed (exit $rc)" \
+                    "$last_line (see: journalctl -u eac-nix-update)"
                 fi
                 exit "$rc"
               }
               trap on_exit EXIT
 
-              notify_user normal "EAC build started" "Building nixos-eac in the background..."
+              notify_user normal 0 "EAC build started" "Preparing nixos-eac build..." 0
 
-              nix build --no-update-lock-file --max-jobs 1 --cores 2 \
+              run_step "Building nixos-eac system" 10 \
+                nix build --no-update-lock-file --max-jobs 1 --cores 2 \
                 --out-link "$work/system" ${lib.escapeShellArg "${target}.toplevel"}
-              nix build --no-update-lock-file --max-jobs 1 --cores 2 \
+
+              run_step "Building eac-nix-esp tool" 80 \
+                nix build --no-update-lock-file --max-jobs 1 --cores 2 \
                 --out-link "$work/tool" ${lib.escapeShellArg "${target}.eacEspTool"}
-              "$work/tool/bin/eac-nix-esp" install ${lib.escapeShellArg esp} "$work/system"
+
+              run_step "Installing EAC boot entry" 90 \
+                "$work/tool/bin/eac-nix-esp" install ${lib.escapeShellArg esp} "$work/system"
             '';
           };
         in
