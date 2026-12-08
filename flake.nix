@@ -58,7 +58,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     eac-nix = {
-      url = "github:AhmedAmrNabil/eac-nix";
+      url = "github:d1shburn/eac-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     lanzaboote = {
