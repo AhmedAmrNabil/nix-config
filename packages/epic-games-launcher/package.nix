@@ -118,6 +118,8 @@ steam.buildRuntimeEnv {
   # bundled libxkbcommon.so.0 onto LD_LIBRARY_PATH, breaking sdl2-compat -> libSDL3.
   extraProfile = ''
     export LD_PRELOAD="${lib.getLib libxkbcommon}/lib/libxkbcommon.so.0''${LD_PRELOAD:+:$LD_PRELOAD}"
+    # fixes nvidia bug in fortnite performance mode
+    export VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains
   '';
 
   extraEnv = {

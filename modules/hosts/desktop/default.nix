@@ -2,45 +2,48 @@
   flake.nixosModules.desktop-nixos =
     {
       pkgs,
+      username,
       ...
     }:
     {
-      imports = (with self.nixosModules; [
-        # apps
-        catppuccin
-        distrobox
-        gpu-screen-recorder
-        microsoft-edge
-        obs
-        open-tablet-driver
-        scrcpy
-        steam
+      imports =
+        (with self.nixosModules; [
+          # apps
+          catppuccin
+          distrobox
+          gpu-screen-recorder
+          microsoft-edge
+          obs
+          open-tablet-driver
+          scrcpy
+          steam
 
-        # services
-        docker
-        podman
-        tailscale
-        # virt-manager
-        v4l2loopback
+          # services
+          docker
+          podman
+          tailscale
+          # virt-manager
+          v4l2loopback
 
-        # system
-        audio
-        boot
-        ddcci
-        fonts
-        kernel
-        nix-cfg
-        nix-ld
-        nvidia
-        secure-boot
-        users
+          # system
+          audio
+          boot
+          ddcci
+          fonts
+          kernel
+          nix-cfg
+          nix-ld
+          nvidia
+          secure-boot
+          users
 
-        # desktop environment
-        # hyprland
-        kde
-      ]) ++ [
-        inputs.eac-nix.nixosModules.update
-      ];
+          # desktop environment
+          # hyprland
+          kde
+        ])
+        ++ [
+          inputs.eac-nix.nixosModules.update
+        ];
 
       # --------- Bootloader and updater ------------------
       # make eac-nix track system updates
@@ -88,6 +91,16 @@
       # disable some services that are not needed
       systemd.services.NetworkManager-wait-online.enable = false;
       services.fwupd.enable = false;
+
+      services.sunshine = {
+        enable = true;
+        autoStart = true;
+        capSysAdmin = true; # needed for KMS capture on Wayland
+        openFirewall = true;
+      };
+
+      hardware.uinput.enable = true;
+      users.users.${username}.extraGroups = [ "uinput" ];
 
       # --------- Packages ------------------
       environment.systemPackages = with pkgs; [
@@ -218,6 +231,8 @@
           open-scq30
           postman
           inkscape
+          claude-code
+          gh
         ])
         ++ (with self'.packages; [
           obsidian
