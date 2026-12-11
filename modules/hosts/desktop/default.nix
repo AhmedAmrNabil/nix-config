@@ -142,6 +142,10 @@
         IGNORE="$IGNORE,/run,/mnt"
         exec ${lib.getExe pkgs.gdu} --ignore-dirs "$IGNORE" "$@"
       '';
+      safeeyes-full = pkgs.safeeyes.overridePythonAttrs (old: {
+        dependencies =
+          old.dependencies ++ old.optional-dependencies.healthstats ++ old.optional-dependencies.wayland;
+      });
     in
     {
       imports = with self.homeModules; [
@@ -180,6 +184,14 @@
       };
 
       programs.nix-index-database.comma.enable = true;
+      services.safeeyes = {
+        enable = true;
+        package = safeeyes-full;
+      };
+
+      # work around HM using pkgs.safeeyes instead of cfg.package
+      # should be fixed in home-manager next update
+      systemd.user.services.safeeyes.Service.ExecStart = lib.mkForce (lib.getExe safeeyes-full);
 
       home.packages =
         (with pkgs; [
