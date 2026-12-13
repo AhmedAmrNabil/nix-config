@@ -64,7 +64,6 @@
         fakeProfileThemes.enable = true;
         fixDiscordCss.enable = true;
         fixSpotifyEmbeds.enable = true;
-        fixYoutubeEmbeds.enable = true;
         forceOwnerCrown.enable = true;
         gameActivityToggle.enable = true;
         imageZoom.enable = true;
@@ -85,7 +84,6 @@
         noMiddleClickPaste.enable = true;
         noTrack.enable = true;
         noTypingAnimation.enable = true;
-        openInApp.enable = true;
         partyMode.enable = true;
         permissionFreeWill.enable = true;
         petpet.enable = true;
@@ -120,7 +118,6 @@
         usrbg.enable = true;
         viewRaw.enable = true;
         whoReacted.enable = true;
-        youtubeAdblock.enable = true;
       };
 
       userPlugins = {
