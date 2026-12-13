@@ -252,6 +252,10 @@
           prismlauncher-9
           cisco-packet-tracer_9
           epic-games-launcher
+          (discord-phoenix.override {
+            patchAccessGate = true;
+            useFHSEnv = false;
+          })
         ])
         ++ [
           gdu-clean
