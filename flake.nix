@@ -5,7 +5,7 @@
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     # nixpkgs.follows = "github:nixos/nixpkgs/nixos-26.11"; # will go back to stable on 26.11
     nixpkgs.follows = "nixpkgs-unstable"; # will go back to stable on 26.11
-    nixpkgs-discord.url = "github:NixOS/nixpkgs/d5cc6833999746cffdfe0598f7bc801a57b887a9";
+    nixpkgs-discord.url = "github:nixos/nixpkgs/nixos-unstable";
     nixcord = {
       url = "github:4evy/nixcord";
       inputs.nixpkgs.follows = "nixpkgs-discord";
