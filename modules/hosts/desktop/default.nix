@@ -53,6 +53,7 @@
         enable = true;
         flake = self.outPath;
         configuration = "nixos-eac";
+        useCachyosDrivers = true;
       };
       # --------- Networking ------------------
       # Hostname is defined in mkSystem, so it can be set per-host.
