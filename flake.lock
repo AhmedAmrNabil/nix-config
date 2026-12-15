@@ -137,15 +137,15 @@
         ]
       },
       "locked": {
-        "lastModified": 1796668676,
-        "narHash": "sha256-vtgqyQxkGS+X3nV6FJuON2qEhSU7SLkwAp9SskKToRA=",
-        "owner": "d1shburn",
+        "lastModified": 1797347769,
+        "narHash": "sha256-g+BEDdKtGiQZq7P+zG3HJAwSg++oIKrSIxKIU4nEpcg=",
+        "owner": "AhmedAmrNabil",
         "repo": "eac-nix",
-        "rev": "e2edd51fffec51f2be5f058e770aa7e9e2934ce0",
+        "rev": "db7128499592743e2fb55a10e3029ec7a2ad9947",
         "type": "github"
       },
       "original": {
-        "owner": "d1shburn",
+        "owner": "AhmedAmrNabil",
         "repo": "eac-nix",
         "type": "github"
       }
@@ -673,6 +673,22 @@
         "url": "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1"
       }
     },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1797243615,
+        "narHash": "sha256-cYyke1a3amlesLdu33moyhg7741pkxk5mSHfta6kYyo=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "plasma-manager": {
       "inputs": {
         "home-manager": [
@@ -733,9 +749,7 @@
         "nix-search-tv": "nix-search-tv",
         "nixcord": "nixcord",
         "nixos-wsl": "nixos-wsl",
-        "nixpkgs": [
-          "nixpkgs-unstable"
-        ],
+        "nixpkgs": "nixpkgs_3",
         "nixpkgs-discord": "nixpkgs-discord",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "plasma-manager": "plasma-manager",

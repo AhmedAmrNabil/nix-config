@@ -3,8 +3,8 @@
 
   inputs = {
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
-    # nixpkgs.follows = "github:nixos/nixpkgs/nixos-26.11"; # will go back to stable on 26.11
-    nixpkgs.follows = "nixpkgs-unstable"; # will go back to stable on 26.11
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11"; # will go back to stable on 26.11
+    # nixpkgs.follows = "nixpkgs-unstable"; # will go back to stable on 26.11
     nixpkgs-discord.url = "github:nixos/nixpkgs/nixos-unstable";
     nixcord = {
       url = "github:4evy/nixcord";
@@ -58,7 +58,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     eac-nix = {
-      url = "github:d1shburn/eac-nix";
+      url = "github:AhmedAmrNabil/eac-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     lanzaboote = {
