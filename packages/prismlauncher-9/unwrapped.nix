@@ -42,6 +42,10 @@ stdenv.mkDerivation {
     hash = "sha256-q8ln54nepwbJhC212vGODaafsbOCtdXar7F2NacKWO4=";
   };
 
+  patches = [
+    ./qt-6.12.patch
+  ];
+
   postUnpack = ''
     rm -rf source/libraries/libnbtplusplus
     ln -s ${libnbtplusplus} source/libraries/libnbtplusplus
