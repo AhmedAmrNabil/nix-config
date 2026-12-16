@@ -25,6 +25,10 @@
         5000
         5005
       ];
+      networking.firewall.allowedTCPPortRanges = [
+        # ephemeral TCP range for ROS 1
+        { from = 32768; to = 60999; }
+      ];
 
       # Set your time zone.
       time.timeZone = "Africa/Cairo";
