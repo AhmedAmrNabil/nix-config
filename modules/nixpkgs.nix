@@ -49,5 +49,10 @@
       _module.args = {
         inherit pkgs pkgsUnstable pkgsLocal;
       };
+
+      legacyPackages = pkgs // {
+        unstable = pkgsUnstable;
+        local = pkgsLocal;
+      };
     };
 }

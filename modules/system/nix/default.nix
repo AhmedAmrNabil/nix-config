@@ -62,6 +62,8 @@
       dates = "daily";
     };
 
-    nix.registry = lib.mapAttrs (_: flake: { inherit flake; }) inputs;
+    nix.registry = lib.mapAttrs (_: flake: { inherit flake; }) inputs // {
+      unfree.flake = inputs.self;
+    };
   };
 }
