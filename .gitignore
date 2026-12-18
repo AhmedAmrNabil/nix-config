@@ -6,4 +6,4 @@ result
 test-cfg
 .vscode/
 .direnv/
-.envrc
+/.envrc
