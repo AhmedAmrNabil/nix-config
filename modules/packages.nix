@@ -55,6 +55,7 @@
           openrgb-with-all-plugins = autoPackages.openrgb.withPlugins [
             pkgs.openrgb-plugin-effects
             pkgs.openrgb-plugin-hardwaresync
+            autoPackages.openrgb-plugin-visualmap
           ];
         };
     };
