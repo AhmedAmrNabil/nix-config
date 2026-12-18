@@ -1,0 +1,16 @@
+.direnv/
+.envrc
+.vscode/
+result
+result-*
+
+.gradle/
+build/
+*/build/
+local.properties
+.idea/
+*.iml
+.cxx/
+keystore/signing.env
+*.jks
+*.keystore

@@ -1,0 +1,14 @@
+.direnv/
+.envrc
+.vscode/
+result
+result-*
+
+build/
+cmake-build-*/
+compile_commands.json
+.cache/
+*.o
+*.a
+*.so
+perf.data*
