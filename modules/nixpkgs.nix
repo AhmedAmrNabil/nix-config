@@ -3,8 +3,6 @@
   perSystem =
     { system, ... }:
     let
-      localPkgsPath = "/home/btngana/coding/nix/nixpkgs";
-      hasLocal = builtins.pathExists localPkgsPath;
 
       overlays = [
         self.overlays.default
@@ -37,7 +35,7 @@
       };
 
       pkgsLocal =
-        if hasLocal then
+        if inputs ? nixpkgs-local then
           import inputs.nixpkgs-local {
             inherit system overlays;
             config.allowUnfree = true;

@@ -52,6 +52,10 @@
         // autoPackages
         // {
           kdeconnect-kde = pkgs.kdePackages.callPackage ../packages/kdeconnect-kde/package.nix { };
+          openrgb-with-all-plugins = autoPackages.openrgb.withPlugins [
+            pkgs.openrgb-plugin-effects
+            pkgs.openrgb-plugin-hardwaresync
+          ];
         };
     };
 }

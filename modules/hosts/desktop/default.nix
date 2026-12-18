@@ -2,6 +2,7 @@
   flake.nixosModules.desktop-nixos =
     {
       pkgs,
+      self',
       username,
       ...
     }:
@@ -111,7 +112,7 @@
       # -------- Extra Configuration -----------------
       services.hardware.openrgb = {
         enable = true;
-        package = pkgs.openrgb-with-all-plugins;
+        package = self'.packages.openrgb-with-all-plugins;
         motherboard = "amd";
       };
 
