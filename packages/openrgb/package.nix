@@ -29,6 +29,7 @@ stdenv.mkDerivation (finalAttrs: {
     # allow setting env var to override autostart path
     # for xdg-autostart file
     ./autostart-path.patch
+    ./gk6plus.patch
   ];
 
   nativeBuildInputs = [

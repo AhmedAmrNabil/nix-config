@@ -1,0 +1,457 @@
+From 36d9481d297e886127b5007cb97e308371a7fd84 Mon Sep 17 00:00:00 2001
+From: AhmedAmrNabil <ahmedamr24680@gmail.com>
+Date: Fri, 18 Dec 2026 23:43:56 +0200
+Subject: [PATCH] Add Skyloong GK6Plus support and fix GK6X HID protocol
+
+---
+ .../RGBController_SkyloongGK104Pro.cpp        |  68 +++++-
+ .../SkyloongGK104ProController.cpp            | 195 ++++++++++++++----
+ .../SkyloongGK104ProController.h              |  31 ++-
+ 3 files changed, 236 insertions(+), 58 deletions(-)
+
+diff --git a/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.cpp b/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.cpp
+index d822387..1ff35b5 100644
+--- a/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.cpp
++++ b/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.cpp
+@@ -39,6 +39,25 @@ layout_values keyboard_offset_values =
+     }
+ };
+ 
++layout_values gk6plus_offset_values =
++{
++    {
++    /* ESC     1     2     3     4     5     6     7     8     9     0     -     =   BSPC */
++        0,     2,    3,    4,    5,    6,    7,    8,    9,   10,   11,   12,   13,    14,
++    /* TAB     Q     W     E     R     T     Y     U     I     O     P     [     ]     \  */
++        22,   24,   25,   26,   27,   28,   29,   30,   31,   32,   33,   34,   35,    36,
++    /* CPLK    A     S     D     F     G     H     J     K     L     ;     '     #   ENTR */
++        44,   46,   47,   48,   49,   50,   51,   52,   53,   54,   55,   56,   57,    58,
++    /* LSFT   ISO\   Z     X     C     V     B     N     M     ,     .     /         RSFT */
++        66,   67,   68,   69,   70,   71,   72,   73,   74,   75,   76,   77,          79,
++    /* LCTL LWIN  LALT                     SPC                RALT  RFNC  RMNU  RCTL      */
++        88,   89,   90,                     94,                 98,   99,  100,  101
++    },
++    {
++        /* Add more regional layout fixes here */
++    }
++};
++
+ /**------------------------------------------------------------------*\
+     @name Skyloong GK104 Pro
+     @category Keyboard
+@@ -56,7 +75,9 @@ RGBController_SkyloongGK104Pro::RGBController_SkyloongGK104Pro(SkyloongGK104ProC
+ 
+     name                        = controller->GetDeviceName();
+     vendor                      = "Skyloong";
+-    description                 = "Skyloong GK104 Pro Keyboard";
++    description                 = (controller->GetModelId() == SKYLOONG_GK6PLUS_MODEL_ID)
++                                    ? "Skyloong GK6Plus Keyboard"
++                                    : "Skyloong GK104 Pro Keyboard";
+     location                    = controller->GetDeviceLocation();
+     type                        = DEVICE_TYPE_KEYBOARD;
+ 
+@@ -90,16 +111,42 @@ void RGBController_SkyloongGK104Pro::SetupZones()
+     new_zone.name               = ZONE_EN_KEYBOARD;
+     new_zone.type               = ZONE_TYPE_MATRIX;
+ 
+-    KeyboardLayoutManager new_kb(KEYBOARD_LAYOUT_ANSI_QWERTY, KEYBOARD_SIZE_FULL, keyboard_offset_values);
++    KeyboardLayoutManager new_kb = (controller->GetModelId() == SKYLOONG_GK6PLUS_MODEL_ID)
++        ? KeyboardLayoutManager(KEYBOARD_LAYOUT_ANSI_QWERTY, KEYBOARD_SIZE_SIXTY, gk6plus_offset_values)
++        : KeyboardLayoutManager(KEYBOARD_LAYOUT_ANSI_QWERTY, KEYBOARD_SIZE_FULL, keyboard_offset_values);
+ 
+-    new_kb.ChangeKeys(
++    if(controller->GetModelId() == SKYLOONG_GK6PLUS_MODEL_ID)
++    {
++        new_kb.ChangeKeys(
++        {
++            {   0,     0,      14,     15,     KEY_EN_INSERT,          KEY_EN_UNUSED,   KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT  },
++            {   0,     1,      14,     37,     KEY_EN_DELETE,          KEY_EN_UNUSED,   KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT  },
++            {   0,     2,      14,     59,     KEY_EN_PAGE_UP,         KEY_EN_UNUSED,   KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT  },
++            {   0,     3,      13,     80,     KEY_EN_UP_ARROW,        KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     3,      14,     81,     KEY_EN_PAGE_DOWN,       KEY_EN_UNUSED,   KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT  },
++            {   0,     3,      12,     79,     KEY_EN_RIGHT_SHIFT,     KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     4,      4,      92,     "Key: Left Space",      KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     4,      8,      96,     "Key: Right Space",     KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     4,      9,      98,     KEY_EN_RIGHT_ALT,       KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     4,      10,     99,     KEY_EN_RIGHT_FUNCTION,  KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     4,      11,     100,    KEY_EN_MENU,            KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     4,      12,     101,    KEY_EN_LEFT_ARROW,      KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     4,      13,     102,    KEY_EN_DOWN_ARROW,      KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     4,      14,     103,    KEY_EN_RIGHT_ARROW,     KEY_EN_UNUSED,   KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT  }
++        }
++        );
++    }
++    else
+     {
+-        {   0,     4,      12,     0,      KEY_EN_RIGHT_SHIFT,     KEY_EN_UNUSED,   KEYBOARD_OPCODE_REMOVE_SHIFT_LEFT   },
+-        {   0,     4,      14,     0,      KEY_EN_UNUSED,          KEY_EN_UNUSED,   KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT  },
+-        {   0,     5,      4,      114,    "Key: Left Space",      KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
+-        {   0,     5,      8,      118,    "Key: Right Space",     KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           }
++        new_kb.ChangeKeys(
++        {
++            {   0,     4,      12,     0,      KEY_EN_RIGHT_SHIFT,     KEY_EN_UNUSED,   KEYBOARD_OPCODE_REMOVE_SHIFT_LEFT   },
++            {   0,     4,      14,     0,      KEY_EN_UNUSED,          KEY_EN_UNUSED,   KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT  },
++            {   0,     5,      4,      114,    "Key: Left Space",      KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           },
++            {   0,     5,      8,      118,    "Key: Right Space",     KEY_EN_UNUSED,   KEYBOARD_OPCODE_SWAP_ONLY           }
++        }
++        );
+     }
+-    );
+ 
+     new_zone.leds_count             = new_kb.GetKeyCount();
+     new_zone.leds_min               = new_zone.leds_count;
+@@ -137,14 +184,15 @@ void RGBController_SkyloongGK104Pro::DeviceUpdateLEDs()
+ 
+ void RGBController_SkyloongGK104Pro::DeviceUpdateZoneLEDs(int /*zone*/)
+ {
+-    DeviceUpdateLEDs();
++    UpdateLEDsInternal();
+ }
+ 
+ void RGBController_SkyloongGK104Pro::DeviceUpdateSingleLED(int /*led*/)
+ {
+-    DeviceUpdateLEDs();
++    UpdateLEDsInternal();
+ }
+ 
+ void RGBController_SkyloongGK104Pro::DeviceUpdateMode()
+ {
++    UpdateLEDsInternal();
+ }
+diff --git a/Controllers/SkyloongController/SkyloongGK104ProController.cpp b/Controllers/SkyloongController/SkyloongGK104ProController.cpp
+index a957c22..0400642 100644
+--- a/Controllers/SkyloongController/SkyloongGK104ProController.cpp
++++ b/Controllers/SkyloongController/SkyloongGK104ProController.cpp
+@@ -10,31 +10,56 @@
+ \*---------------------------------------------------------*/
+ 
+ #include <cstring>
++#include "LogManager.h"
+ #include "SkyloongGK104ProController.h"
+ 
+ using namespace std::chrono_literals;
+ 
+ enum command
+ {
++    info        = 0x01,
++    mode        = 0x0B,
+     ping        = 0x0C,
+-    mode        = 0xB,
+     le_define   = 0x1A
+ };
+ 
++enum info_subcommand
++{
++    firmware_id     = 0x01,
++    model_id_cmd    = 0x08,
++    init_buffers    = 0x09
++};
++
+ SkyloongGK104ProController::SkyloongGK104ProController(hid_device* dev_handle, const char* path, std::string dev_name)
+ {
+-    dev         = dev_handle;
+-    location    = path;
+-    name        = dev_name;
++    dev                     = dev_handle;
++    location                = path;
++    name                    = dev_name;
++    model_id                = 0;
++    keepalive_thread_run    = true;
++    last_ping_time          = std::chrono::steady_clock::now();
++
++    QueryModelId();
++
++    if(model_id == SKYLOONG_GK6PLUS_MODEL_ID)
++    {
++        name = "GK6Plus";
++    }
+ 
+     SendCommand(command::ping, SUBCOMMAND_NONE);
+     SendCommand(command::mode, MODE_ONLINE);
+     SendCommand(command::ping, SUBCOMMAND_NONE);
++
++    keepalive_thread = new std::thread(&SkyloongGK104ProController::KeepaliveThread, this);
+ }
+ 
+ SkyloongGK104ProController::~SkyloongGK104ProController()
+ {
+-    SendCommand(command::mode, MODE_OFFLINE);
++    keepalive_thread_run = false;
++    keepalive_thread->join();
++    delete keepalive_thread;
++
++    SendCommand(command::mode, MODE_BASE);
+     hid_close(dev);
+ }
+ 
+@@ -48,20 +73,60 @@ std::string SkyloongGK104ProController::GetDeviceName()
+     return(name);
+ }
+ 
+-void SkyloongGK104ProController::SendCommand(char command, char sub_command)
++uint32_t SkyloongGK104ProController::GetModelId()
+ {
+-    unsigned char buf[PACKET_SIZE];
+-    memset(buf, 0x00, PACKET_SIZE);
++    return(model_id);
++}
+ 
+-    buf[0x01]       = command;
+-    buf[0x02]       = sub_command;
++void SkyloongGK104ProController::QueryModelId()
++{
++    std::lock_guard<std::mutex> lock(dev_mutex);
++    unsigned char resp[64];
+ 
+-    uint16_t crc    = Crc16CcittFalse(buf, PACKET_SIZE);
++    SendPacketLocked(command::info, info_subcommand::init_buffers, 0, nullptr, 0, nullptr, 100);
++    SendPacketLocked(command::info, info_subcommand::firmware_id,  0, nullptr, 0, nullptr, 100);
+ 
+-    buf[0x07]       = crc & 0xFF;
+-    buf[0x08]       = crc >> 8;
++    if(SendPacketLocked(command::info, info_subcommand::model_id_cmd, 0, nullptr, 0, resp, 100) && resp[2] == 0x01)
++    {
++        model_id = (uint32_t)resp[8]
++                 | ((uint32_t)resp[9]  << 8)
++                 | ((uint32_t)resp[10] << 16)
++                 | ((uint32_t)resp[11] << 24);
++    }
++}
++
++void SkyloongGK104ProController::KeepaliveThread()
++{
++    while(keepalive_thread_run.load())
++    {
++        std::this_thread::sleep_for(50ms);
+ 
+-    hid_write(dev, buf, PACKET_SIZE);
++        if(!keepalive_thread_run.load())
++        {
++            break;
++        }
++
++        std::lock_guard<std::mutex> lock(dev_mutex);
++        if(std::chrono::steady_clock::now() - last_ping_time >= 250ms)
++        {
++            if(!SendPacketLocked(command::ping, SUBCOMMAND_NONE, 0, nullptr, 0, nullptr, 25))
++            {
++                LOG_WARNING("[%s] Keepalive ping timed out; re-entering driver mode", name.c_str());
++                SendPacketLocked(command::mode, MODE_ONLINE, 0, nullptr, 0, nullptr, 100);
++            }
++            last_ping_time = std::chrono::steady_clock::now();
++        }
++    }
++}
++
++void SkyloongGK104ProController::SendCommand(unsigned char command, unsigned char sub_command)
++{
++    std::lock_guard<std::mutex> lock(dev_mutex);
++    SendPacketLocked(command, sub_command, 0, nullptr, 0, nullptr, 100);
++    if(command == command::ping)
++    {
++        last_ping_time = std::chrono::steady_clock::now();
++    }
+ }
+ 
+ void SkyloongGK104ProController::SendColorPacket(std::vector<RGBColor> colors, std::vector<led> *leds, int brightness)
+@@ -69,50 +134,102 @@ void SkyloongGK104ProController::SendColorPacket(std::vector<RGBColor> colors, s
+     unsigned char le_data[TOTAL_LED_BYTES];
+     memset(le_data, 0x00, TOTAL_LED_BYTES);
+ 
+-    for(unsigned int i = 0; i < leds->size(); i++)
++    for(unsigned int i = 0; i < leds->size() && i < colors.size(); i++)
+     {
+-        int index           = leds->at(i).value * 4;
+-        le_data[index++]    = RGBGetRValue(colors[i]);
+-        le_data[index++]    = RGBGetGValue(colors[i]);
+-        le_data[index++]    = RGBGetBValue(colors[i]);
+-        le_data[index++]    = brightness;
+-    }
+-
+-    for(int n = 0; n < TOTAL_LED_BYTES; n += LED_BYTES_IN_CHUNK) {
+-        if(n + LED_BYTES_IN_CHUNK <= TOTAL_LED_BYTES)
++        unsigned int index = leds->at(i).value * 4;
++        if(index + 3 < TOTAL_LED_BYTES)
+         {
+-            SetLEDefine(n, &le_data[n], LED_BYTES_IN_CHUNK);
++            le_data[index++]    = RGBGetRValue(colors[i]);
++            le_data[index++]    = RGBGetGValue(colors[i]);
++            le_data[index++]    = RGBGetBValue(colors[i]);
++            le_data[index++]    = (unsigned char)brightness;
+         }
+-        else
++    }
++
++    std::lock_guard<std::mutex> lock(dev_mutex);
++
++    unsigned char resp[64];
++    bool ok = true;
++
++    for(int n = 0; n < TOTAL_LED_BYTES; n += LED_BYTES_IN_CHUNK)
++    {
++        int chunk_len = (n + LED_BYTES_IN_CHUNK <= TOTAL_LED_BYTES) ? LED_BYTES_IN_CHUNK : (TOTAL_LED_BYTES - n);
++        if(!SendPacketLocked(command::le_define, LE_DEFINE_SET, n, &le_data[n], chunk_len, resp, 25) || resp[2] != 0x01)
+         {
+-            SetLEDefine(n, &le_data[n], TOTAL_LED_BYTES - n);
++            ok = false;
++            break;
+         }
+     }
+ 
+-    SendCommand(command::le_define, LE_DEFINE_SAVE);
++    if(ok && (!SendPacketLocked(command::le_define, LE_DEFINE_SAVE, 0, nullptr, 0, resp, 25) || resp[2] != 0x01))
++    {
++        ok = false;
++    }
++
++    if(!ok)
++    {
++        LOG_WARNING("[%s] Realtime LED update failed; re-entering driver mode", name.c_str());
++        SendPacketLocked(command::mode, MODE_ONLINE, 0, nullptr, 0, nullptr, 100);
++        SendPacketLocked(command::ping, SUBCOMMAND_NONE, 0, nullptr, 0, nullptr, 25);
++        last_ping_time = std::chrono::steady_clock::now();
++    }
+ }
+ 
+-void SkyloongGK104ProController::SetLEDefine(int address, unsigned char *le_data, int le_data_length)
++bool SkyloongGK104ProController::SendPacketLocked(unsigned char command, unsigned char sub_command, int address, const unsigned char *data, int data_length, unsigned char *resp_out, int timeout_ms)
+ {
++    unsigned char resp[RESPONSE_SIZE];
++
++    // Drain any queued unsolicited packets (e.g. DriverKeyCallback 0x18) before issuing a new command
++    while(hid_read_timeout(dev, resp, RESPONSE_SIZE, 0) > 0)
++    {
++    }
++
+     unsigned char buf[PACKET_SIZE];
+     memset(buf, 0x00, PACKET_SIZE);
+ 
+-    buf[0x01]       = command::le_define;
+-    buf[0x02]       = LE_DEFINE_SET;
++    buf[0x01]       = command;
++    buf[0x02]       = sub_command;
+ 
+-    int header      = (address + ((le_data_length << 24) & 0xFF000000)) | 0;
+-    buf[0x03]       = header & 0xFF;
+-    buf[0x04]       = (header >> 8) & 0xFF;
+-    buf[0x05]       = (header >> 16) & 0xFF;
+-    buf[0x06]       = (header >> 24) & 0xFF;
++    if(data != nullptr && data_length > 0)
++    {
++        buf[0x03]   = address & 0xFF;
++        buf[0x04]   = (address >> 8) & 0xFF;
++        buf[0x05]   = (address >> 16) & 0xFF;
++        buf[0x06]   = data_length & 0xFF;
+ 
+-    std::copy(le_data, le_data + le_data_length, buf + 9);
++        std::copy(data, data + data_length, buf + 9);
++    }
+ 
+-    uint16_t crc    = Crc16CcittFalse(buf, PACKET_SIZE);
++    // Firmware validates CRC over the 64-byte HID payload, excluding the leading 0x00 report ID
++    uint16_t crc    = Crc16CcittFalse(buf + 1, PACKET_SIZE - 1);
+     buf[0x07]       = crc & 0xFF;
+     buf[0x08]       = crc >> 8;
+ 
+-    hid_write(dev, buf, PACKET_SIZE);
++    if(hid_write(dev, buf, PACKET_SIZE) < 0)
++    {
++        return false;
++    }
++
++    for(int attempt = 0; attempt < 8; attempt++)
++    {
++        int bytes_read = hid_read_timeout(dev, resp, RESPONSE_SIZE, timeout_ms);
++        if(bytes_read < 64)
++        {
++            return false;
++        }
++
++        const unsigned char *payload = (bytes_read == RESPONSE_SIZE && resp[0] == 0x00) ? (resp + 1) : resp;
++        if(payload[0] == command)
++        {
++            if(resp_out != nullptr)
++            {
++                std::copy(payload, payload + 64, resp_out);
++            }
++            return true;
++        }
++    }
++
++    return false;
+ }
+ 
+ uint16_t SkyloongGK104ProController::Crc16CcittFalse(const uint8_t *buffer, uint16_t size)
+diff --git a/Controllers/SkyloongController/SkyloongGK104ProController.h b/Controllers/SkyloongController/SkyloongGK104ProController.h
+index 40aeb58..6e77b8c 100644
+--- a/Controllers/SkyloongController/SkyloongGK104ProController.h
++++ b/Controllers/SkyloongController/SkyloongGK104ProController.h
+@@ -11,24 +11,31 @@
+ 
+ #pragma once
+ 
++#include <atomic>
++#include <chrono>
++#include <mutex>
+ #include <string>
++#include <thread>
+ #include <vector>
+ #include <hidapi.h>
+ #include "RGBController.h"
+ 
+ #define PACKET_SIZE                 65
++#define RESPONSE_SIZE               65
+ 
+ #define TOTAL_LED_BYTES             528
+ #define LED_BYTES_IN_CHUNK          56
+ 
+ #define SUBCOMMAND_NONE             0x00
+ 
+-#define MODE_OFFLINE                0x04
++#define MODE_BASE                   0x01
+ #define MODE_ONLINE                 0x05
+ 
+ #define LE_DEFINE_SET               0x01
+ #define LE_DEFINE_SAVE              0x02
+ 
++#define SKYLOONG_GK6PLUS_MODEL_ID   656802029
++
+ class SkyloongGK104ProController
+ {
+ public:
+@@ -37,18 +44,24 @@ public:
+ 
+     std::string     GetDeviceLocation();
+     std::string     GetDeviceName();
++    uint32_t        GetModelId();
+ 
+-    void            Ping();
+-    void            SetMode(int mode);
+-    void            SendCommand(char command, char sub_command);
++    void            SendCommand(unsigned char command, unsigned char sub_command);
+     void            SendColorPacket(std::vector<RGBColor> colors, std::vector<led> *leds, int brightness);
+ 
+ private:
+-    hid_device*     dev;
+-    std::string     location;
+-    std::string     name;
++    hid_device*                                         dev;
++    std::string                                         location;
++    std::string                                         name;
++    uint32_t                                            model_id;
++
++    std::mutex                                          dev_mutex;
++    std::atomic<bool>                                   keepalive_thread_run;
++    std::thread*                                        keepalive_thread;
++    std::chrono::time_point<std::chrono::steady_clock>  last_ping_time;
+ 
+     uint16_t        Crc16CcittFalse(const uint8_t *buffer, uint16_t size);
+-    void            SetLEDefine(int address, unsigned char *le_data, int le_data_length);
+-    void            SaveLEDefine();
++    bool            SendPacketLocked(unsigned char command, unsigned char sub_command, int address, const unsigned char *data, int data_length, unsigned char *resp_out, int timeout_ms = 25);
++    void            QueryModelId();
++    void            KeepaliveThread();
+ };
+-- 
+2.56.1
+
