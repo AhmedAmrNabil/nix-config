@@ -1,16 +1,5 @@
-From 36d9481d297e886127b5007cb97e308371a7fd84 Mon Sep 17 00:00:00 2001
-From: AhmedAmrNabil <ahmedamr24680@gmail.com>
-Date: Fri, 18 Dec 2026 23:43:56 +0200
-Subject: [PATCH] Add Skyloong GK6Plus support and fix GK6X HID protocol
-
----
- .../RGBController_SkyloongGK104Pro.cpp        |  68 +++++-
- .../SkyloongGK104ProController.cpp            | 195 ++++++++++++++----
- .../SkyloongGK104ProController.h              |  31 ++-
- 3 files changed, 236 insertions(+), 58 deletions(-)
-
 diff --git a/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.cpp b/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.cpp
-index d822387..1ff35b5 100644
+index d822387..397a363 100644
 --- a/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.cpp
 +++ b/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.cpp
 @@ -39,6 +39,25 @@ layout_values keyboard_offset_values =
@@ -39,7 +28,11 @@ index d822387..1ff35b5 100644
  /**------------------------------------------------------------------*\
      @name Skyloong GK104 Pro
      @category Keyboard
-@@ -56,7 +75,9 @@ RGBController_SkyloongGK104Pro::RGBController_SkyloongGK104Pro(SkyloongGK104ProC
+@@ -53,24 +72,115 @@ layout_values keyboard_offset_values =
+ RGBController_SkyloongGK104Pro::RGBController_SkyloongGK104Pro(SkyloongGK104ProController* controller_ptr)
+ {
+     controller                  = controller_ptr;
++    save_slot                   = 0;
  
      name                        = controller->GetDeviceName();
      vendor                      = "Skyloong";
@@ -49,8 +42,113 @@ index d822387..1ff35b5 100644
 +                                    : "Skyloong GK104 Pro Keyboard";
      location                    = controller->GetDeviceLocation();
      type                        = DEVICE_TYPE_KEYBOARD;
++    flags                       = CONTROLLER_FLAG_MANUALLY_CONFIGURABLE_DEVICE_SPECIFIC;
++
++    InitDeviceSpecificConfiguration();
  
-@@ -90,16 +111,42 @@ void RGBController_SkyloongGK104Pro::SetupZones()
+     mode Direct;
+     Direct.name                 = "Direct";
+-    Direct.value                = 0xFFFF;
+-    Direct.flags                = MODE_FLAG_HAS_PER_LED_COLOR | MODE_FLAG_HAS_BRIGHTNESS;
++    Direct.value                = SKYLOONG_MODE_DIRECT;
++    Direct.flags                = MODE_FLAG_HAS_PER_LED_COLOR | MODE_FLAG_HAS_BRIGHTNESS | MODE_FLAG_MANUAL_SAVE;
+     Direct.color_mode           = MODE_COLORS_PER_LED;
+     Direct.brightness_min       = BRIGHTNESS_MIN;
+     Direct.brightness_max       = BRIGHTNESS_MAX;
+     Direct.brightness           = BRIGHTNESS_MAX;
+-
+     modes.push_back(Direct);
+ 
++    mode MaciceBlue;
++    MaciceBlue.name             = "Macice Blue";
++    MaciceBlue.value            = SKYLOONG_MODE_MACICE_BLUE;
++    MaciceBlue.flags            = MODE_FLAG_HAS_MODE_SPECIFIC_COLOR | MODE_FLAG_HAS_BRIGHTNESS | MODE_FLAG_MANUAL_SAVE;
++    MaciceBlue.color_mode       = MODE_COLORS_MODE_SPECIFIC;
++    MaciceBlue.colors_min       = 1;
++    MaciceBlue.colors_max       = 1;
++    MaciceBlue.colors.resize(1);
++    MaciceBlue.colors[0]        = ToRGBColor(0x53, 0xA1, 0xFF);
++    MaciceBlue.brightness_min   = BRIGHTNESS_MIN;
++    MaciceBlue.brightness_max   = BRIGHTNESS_MAX;
++    MaciceBlue.brightness       = BRIGHTNESS_MAX;
++    modes.push_back(MaciceBlue);
++
++    mode RGBGradient;
++    RGBGradient.name            = "RGB Gradient";
++    RGBGradient.value           = SKYLOONG_MODE_RGB_GRADIENT;
++    RGBGradient.flags           = MODE_FLAG_HAS_SPEED | MODE_FLAG_HAS_BRIGHTNESS | MODE_FLAG_MANUAL_SAVE;
++    RGBGradient.color_mode      = MODE_COLORS_NONE;
++    RGBGradient.speed_min       = SPEED_MIN;
++    RGBGradient.speed_max       = SPEED_MAX;
++    RGBGradient.speed           = 3;
++    RGBGradient.brightness_min  = BRIGHTNESS_MIN;
++    RGBGradient.brightness_max  = BRIGHTNESS_MAX;
++    RGBGradient.brightness      = BRIGHTNESS_MAX;
++    modes.push_back(RGBGradient);
++
++    mode SpectralCycle;
++    SpectralCycle.name          = "Spectral Cycle";
++    SpectralCycle.value         = SKYLOONG_MODE_SPECTRAL_CYCLE;
++    SpectralCycle.flags         = MODE_FLAG_HAS_SPEED | MODE_FLAG_HAS_DIRECTION_LR | MODE_FLAG_HAS_BRIGHTNESS | MODE_FLAG_MANUAL_SAVE;
++    SpectralCycle.color_mode    = MODE_COLORS_NONE;
++    SpectralCycle.speed_min     = SPEED_MIN;
++    SpectralCycle.speed_max     = SPEED_MAX;
++    SpectralCycle.speed         = 6;
++    SpectralCycle.direction     = MODE_DIRECTION_LEFT;
++    SpectralCycle.brightness_min = BRIGHTNESS_MIN;
++    SpectralCycle.brightness_max = BRIGHTNESS_MAX;
++    SpectralCycle.brightness    = BRIGHTNESS_MAX;
++    modes.push_back(SpectralCycle);
++
++    mode Windmill;
++    Windmill.name               = "Windmill";
++    Windmill.value              = SKYLOONG_MODE_WINDMILL;
++    Windmill.flags              = MODE_FLAG_HAS_SPEED | MODE_FLAG_HAS_DIRECTION_LR | MODE_FLAG_HAS_BRIGHTNESS | MODE_FLAG_MANUAL_SAVE;
++    Windmill.color_mode         = MODE_COLORS_NONE;
++    Windmill.speed_min          = SPEED_MIN;
++    Windmill.speed_max          = SPEED_MAX;
++    Windmill.speed              = 6;
++    Windmill.direction          = MODE_DIRECTION_LEFT;
++    Windmill.brightness_min     = BRIGHTNESS_MIN;
++    Windmill.brightness_max     = BRIGHTNESS_MAX;
++    Windmill.brightness         = BRIGHTNESS_MAX;
++    modes.push_back(Windmill);
++
++    mode RainbowWaves;
++    RainbowWaves.name           = "Rainbow Waves";
++    RainbowWaves.value          = SKYLOONG_MODE_RAINBOW_WAVES;
++    RainbowWaves.flags          = MODE_FLAG_HAS_SPEED | MODE_FLAG_HAS_DIRECTION_LR | MODE_FLAG_HAS_DIRECTION_UD | MODE_FLAG_HAS_BRIGHTNESS | MODE_FLAG_MANUAL_SAVE;
++    RainbowWaves.color_mode     = MODE_COLORS_NONE;
++    RainbowWaves.speed_min      = SPEED_MIN;
++    RainbowWaves.speed_max      = SPEED_MAX;
++    RainbowWaves.speed          = 3;
++    RainbowWaves.direction      = MODE_DIRECTION_DOWN;
++    RainbowWaves.brightness_min = BRIGHTNESS_MIN;
++    RainbowWaves.brightness_max = BRIGHTNESS_MAX;
++    RainbowWaves.brightness     = BRIGHTNESS_MAX;
++    modes.push_back(RainbowWaves);
++
++    mode Breathing;
++    Breathing.name              = "Breathing";
++    Breathing.value             = SKYLOONG_MODE_BREATHING;
++    Breathing.flags             = MODE_FLAG_HAS_MODE_SPECIFIC_COLOR | MODE_FLAG_HAS_SPEED | MODE_FLAG_HAS_BRIGHTNESS | MODE_FLAG_MANUAL_SAVE;
++    Breathing.color_mode        = MODE_COLORS_MODE_SPECIFIC;
++    Breathing.colors_min        = 1;
++    Breathing.colors_max        = 1;
++    Breathing.colors.resize(1);
++    Breathing.colors[0]         = ToRGBColor(0, 200, 255);
++    Breathing.speed_min         = SPEED_MIN;
++    Breathing.speed_max         = SPEED_MAX;
++    Breathing.speed             = SPEED_DEFAULT;
++    Breathing.brightness_min    = BRIGHTNESS_MIN;
++    Breathing.brightness_max    = BRIGHTNESS_MAX;
++    Breathing.brightness        = BRIGHTNESS_MAX;
++    modes.push_back(Breathing);
++
+     SetupZones();
+ }
+ 
+@@ -90,16 +200,42 @@ void RGBController_SkyloongGK104Pro::SetupZones()
      new_zone.name               = ZONE_EN_KEYBOARD;
      new_zone.type               = ZONE_TYPE_MATRIX;
  
@@ -100,7 +198,50 @@ index d822387..1ff35b5 100644
  
      new_zone.leds_count             = new_kb.GetKeyCount();
      new_zone.leds_min               = new_zone.leds_count;
-@@ -137,14 +184,15 @@ void RGBController_SkyloongGK104Pro::DeviceUpdateLEDs()
+@@ -130,21 +266,111 @@ void RGBController_SkyloongGK104Pro::SetupZones()
+     SetupColors();
+ }
+ 
++skyloong_preview_state RGBController_SkyloongGK104Pro::BuildPreviewState()
++{
++    skyloong_preview_state state;
++    const mode& m       = modes[active_mode];
++    state.mode          = m.value;
++    state.color         = !m.colors.empty() ? m.colors[0] : ToRGBColor(255, 255, 255);
++    state.speed         = m.speed;
++    state.direction     = m.direction;
++    state.brightness    = m.brightness;
++
++    if(!zones.empty())
++    {
++        const auto& map = zones[0].matrix_map;
++        state.rows      = map.height;
++        state.cols      = map.width;
++
++        for(unsigned int r = 0; r < map.height; r++)
++        {
++            for(unsigned int c = 0; c < map.width; c++)
++            {
++                unsigned int led_idx = map.map[r * map.width + c];
++                if(led_idx != 0xFFFFFFFF && led_idx < leds.size())
++                {
++                    state.keys.push_back({ leds[led_idx].value, r, c });
++                }
++            }
++        }
++    }
++
++    return state;
++}
++
+ void RGBController_SkyloongGK104Pro::DeviceUpdateLEDs()
+ {
+-    controller->SendColorPacket(colors, &leds, modes[active_mode].brightness);
++    if(modes[active_mode].value == SKYLOONG_MODE_DIRECT)
++    {
++        controller->SendColorPacket(colors, &leds, modes[active_mode].brightness);
++    }
+ }
  
  void RGBController_SkyloongGK104Pro::DeviceUpdateZoneLEDs(int /*zone*/)
  {
@@ -116,15 +257,100 @@ index d822387..1ff35b5 100644
  
  void RGBController_SkyloongGK104Pro::DeviceUpdateMode()
  {
-+    UpdateLEDsInternal();
++    skyloong_preview_state state = BuildPreviewState();
++    controller->SetPreviewEffect(state);
++
++    if(state.mode == SKYLOONG_MODE_DIRECT)
++    {
++        UpdateLEDsInternal();
++    }
++}
++
++void RGBController_SkyloongGK104Pro::InitDeviceSpecificConfiguration()
++{
++    nlohmann::json config_json;
++
++    config_json["schema"]["save_slot"] =
++    {
++        { "title",       "Onboard Save Slot" },
++        { "description", "Preset slot (0-4) written on Save to Device; all other slots keep their stock presets." },
++        { "type",        "string" },
++        { "enum",        {
++            "Slot 0 (Macice Blue)",
++            "Slot 1 (RGB Gradient)",
++            "Slot 2 (Spectral Cycle)",
++            "Slot 3 (Windmill)",
++            "Slot 4 (Rainbow Waves)"
++        } },
++        { "default",     "Slot 0 (Macice Blue)" },
++        { "order",       0 }
++    };
++
++    config_json["configuration"]["save_slot"] = "Slot 0 (Macice Blue)";
++    configuration = config_json.dump();
++}
++
++void RGBController_SkyloongGK104Pro::DeviceUpdateDeviceSpecificConfiguration()
++{
++    try
++    {
++        nlohmann::json config_json = nlohmann::json::parse(configuration);
++        if(config_json.contains("configuration") && config_json["configuration"].contains("save_slot"))
++        {
++            std::string val = config_json["configuration"]["save_slot"];
++            if(val.rfind("Slot ", 0) == 0 && val.size() >= 6 && val[5] >= '0' && val[5] <= '4')
++            {
++                save_slot = (unsigned int)(val[5] - '0');
++            }
++        }
++    }
++    catch(...)
++    {
++    }
++}
++
++void RGBController_SkyloongGK104Pro::DeviceSaveMode()
++{
++    controller->SaveSlotWithStockPresets(save_slot, BuildPreviewState(), colors, leds);
  }
+diff --git a/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.h b/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.h
+index 8afd47e..66edc58 100644
+--- a/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.h
++++ b/Controllers/SkyloongController/RGBController_SkyloongGK104Pro.h
+@@ -17,6 +17,10 @@
+ #define BRIGHTNESS_MIN      0
+ #define BRIGHTNESS_MAX      127
+ 
++#define SPEED_MIN           1
++#define SPEED_MAX           10
++#define SPEED_DEFAULT       5
++
+ class RGBController_SkyloongGK104Pro : public RGBController
+ {
+ public:
+@@ -30,7 +34,12 @@ public:
+     void        DeviceUpdateSingleLED(int led);
+ 
+     void        DeviceUpdateMode();
++    void        DeviceSaveMode();
++    void        DeviceUpdateDeviceSpecificConfiguration();
+ 
+ private:
+-    SkyloongGK104ProController*   controller;
++    SkyloongGK104ProController*     controller;
++    unsigned int                    save_slot;
++    void                            InitDeviceSpecificConfiguration();
++    skyloong_preview_state          BuildPreviewState();
+ };
 diff --git a/Controllers/SkyloongController/SkyloongGK104ProController.cpp b/Controllers/SkyloongController/SkyloongGK104ProController.cpp
-index a957c22..0400642 100644
+index a957c22..17b5c81 100644
 --- a/Controllers/SkyloongController/SkyloongGK104ProController.cpp
 +++ b/Controllers/SkyloongController/SkyloongGK104ProController.cpp
-@@ -10,31 +10,56 @@
+@@ -9,32 +9,107 @@
+ |   SPDX-License-Identifier: GPL-2.0-or-later               |
  \*---------------------------------------------------------*/
  
++#include <cmath>
  #include <cstring>
 +#include "LogManager.h"
  #include "SkyloongGK104ProController.h"
@@ -133,11 +359,15 @@ index a957c22..0400642 100644
  
  enum command
  {
-+    info        = 0x01,
-+    mode        = 0x0B,
-     ping        = 0x0C,
+-    ping        = 0x0C,
 -    mode        = 0xB,
-     le_define   = 0x1A
+-    le_define   = 0x1A
++    info                = 0x01,
++    mode                = 0x0B,
++    ping                = 0x0C,
++    le_define           = 0x1A,
++    layer_reset_data    = 0x21,
++    layer_set_lighting  = 0x27
  };
  
 +enum info_subcommand
@@ -146,6 +376,52 @@ index a957c22..0400642 100644
 +    model_id_cmd    = 0x08,
 +    init_buffers    = 0x09
 +};
++
++enum lighting_effect_type
++{
++    le_static       = 0,
++    le_dynamic      = 3
++};
++
++enum lighting_color_type
++{
++    le_monochrome   = 0,
++    le_rgb          = 1,
++    le_breathing    = 2
++};
++
++static void HsvToRgb(float hue_deg, float scale, unsigned char& r, unsigned char& g, unsigned char& b)
++{
++    float h = std::fmod(hue_deg, 360.0f);
++    if(h < 0.0f) h += 360.0f;
++    float x = 1.0f - std::fabs(std::fmod(h / 60.0f, 2.0f) - 1.0f);
++    float rf = 0.0f, gf = 0.0f, bf = 0.0f;
++
++    if(h < 60.0f)       { rf = 1.0f; gf = x;    }
++    else if(h < 120.0f) { rf = x;    gf = 1.0f; }
++    else if(h < 180.0f) { gf = 1.0f; bf = x;    }
++    else if(h < 240.0f) { gf = x;    bf = 1.0f; }
++    else if(h < 300.0f) { rf = x;    bf = 1.0f; }
++    else                { rf = 1.0f; bf = x;    }
++
++    r = (unsigned char)(rf * 255.0f * scale);
++    g = (unsigned char)(gf * 255.0f * scale);
++    b = (unsigned char)(bf * 255.0f * scale);
++}
++
++static void AppendU16(std::vector<unsigned char>& buf, uint16_t v)
++{
++    buf.push_back((unsigned char)(v & 0xFF));
++    buf.push_back((unsigned char)((v >> 8) & 0xFF));
++}
++
++static void WriteU32At(std::vector<unsigned char>& buf, size_t off, uint32_t v)
++{
++    buf[off + 0] = (unsigned char)(v & 0xFF);
++    buf[off + 1] = (unsigned char)((v >> 8) & 0xFF);
++    buf[off + 2] = (unsigned char)((v >> 16) & 0xFF);
++    buf[off + 3] = (unsigned char)((v >> 24) & 0xFF);
++}
 +
  SkyloongGK104ProController::SkyloongGK104ProController(hid_device* dev_handle, const char* path, std::string dev_name)
  {
@@ -158,6 +434,7 @@ index a957c22..0400642 100644
 +    model_id                = 0;
 +    keepalive_thread_run    = true;
 +    last_ping_time          = std::chrono::steady_clock::now();
++    preview_phase           = 0.0f;
 +
 +    QueryModelId();
 +
@@ -184,7 +461,7 @@ index a957c22..0400642 100644
      hid_close(dev);
  }
  
-@@ -48,20 +73,60 @@ std::string SkyloongGK104ProController::GetDeviceName()
+@@ -48,20 +123,75 @@ std::string SkyloongGK104ProController::GetDeviceName()
      return(name);
  }
  
@@ -223,13 +500,13 @@ index a957c22..0400642 100644
 +    while(keepalive_thread_run.load())
 +    {
 +        std::this_thread::sleep_for(50ms);
- 
--    hid_write(dev, buf, PACKET_SIZE);
++
 +        if(!keepalive_thread_run.load())
 +        {
 +            break;
 +        }
-+
+ 
+-    hid_write(dev, buf, PACKET_SIZE);
 +        std::lock_guard<std::mutex> lock(dev_mutex);
 +        if(std::chrono::steady_clock::now() - last_ping_time >= 250ms)
 +        {
@@ -240,6 +517,21 @@ index a957c22..0400642 100644
 +            }
 +            last_ping_time = std::chrono::steady_clock::now();
 +        }
++
++        if(preview.mode != SKYLOONG_MODE_DIRECT)
++        {
++            RenderPreviewFrameLocked();
++        }
++    }
++}
++
++void SkyloongGK104ProController::SetPreviewEffect(const skyloong_preview_state& state)
++{
++    std::lock_guard<std::mutex> lock(dev_mutex);
++    preview = state;
++    if(preview.mode != SKYLOONG_MODE_DIRECT)
++    {
++        RenderPreviewFrameLocked();
 +    }
 +}
 +
@@ -254,36 +546,29 @@ index a957c22..0400642 100644
  }
  
  void SkyloongGK104ProController::SendColorPacket(std::vector<RGBColor> colors, std::vector<led> *leds, int brightness)
-@@ -69,50 +134,102 @@ void SkyloongGK104ProController::SendColorPacket(std::vector<RGBColor> colors, s
+@@ -69,50 +199,485 @@ void SkyloongGK104ProController::SendColorPacket(std::vector<RGBColor> colors, s
      unsigned char le_data[TOTAL_LED_BYTES];
      memset(le_data, 0x00, TOTAL_LED_BYTES);
  
 -    for(unsigned int i = 0; i < leds->size(); i++)
 +    for(unsigned int i = 0; i < leds->size() && i < colors.size(); i++)
-     {
--        int index           = leds->at(i).value * 4;
--        le_data[index++]    = RGBGetRValue(colors[i]);
--        le_data[index++]    = RGBGetGValue(colors[i]);
--        le_data[index++]    = RGBGetBValue(colors[i]);
--        le_data[index++]    = brightness;
--    }
--
--    for(int n = 0; n < TOTAL_LED_BYTES; n += LED_BYTES_IN_CHUNK) {
--        if(n + LED_BYTES_IN_CHUNK <= TOTAL_LED_BYTES)
++    {
 +        unsigned int index = leds->at(i).value * 4;
 +        if(index + 3 < TOTAL_LED_BYTES)
-         {
--            SetLEDefine(n, &le_data[n], LED_BYTES_IN_CHUNK);
++        {
 +            le_data[index++]    = RGBGetRValue(colors[i]);
 +            le_data[index++]    = RGBGetGValue(colors[i]);
 +            le_data[index++]    = RGBGetBValue(colors[i]);
 +            le_data[index++]    = (unsigned char)brightness;
-         }
--        else
++        }
 +    }
 +
 +    std::lock_guard<std::mutex> lock(dev_mutex);
++    SendLedBufferLocked(le_data);
++}
 +
++void SkyloongGK104ProController::SendLedBufferLocked(const unsigned char *le_data)
++{
 +    unsigned char resp[64];
 +    bool ok = true;
 +
@@ -291,14 +576,12 @@ index a957c22..0400642 100644
 +    {
 +        int chunk_len = (n + LED_BYTES_IN_CHUNK <= TOTAL_LED_BYTES) ? LED_BYTES_IN_CHUNK : (TOTAL_LED_BYTES - n);
 +        if(!SendPacketLocked(command::le_define, LE_DEFINE_SET, n, &le_data[n], chunk_len, resp, 25) || resp[2] != 0x01)
-         {
--            SetLEDefine(n, &le_data[n], TOTAL_LED_BYTES - n);
++        {
 +            ok = false;
 +            break;
-         }
-     }
- 
--    SendCommand(command::le_define, LE_DEFINE_SAVE);
++        }
++    }
++
 +    if(ok && (!SendPacketLocked(command::le_define, LE_DEFINE_SAVE, 0, nullptr, 0, resp, 25) || resp[2] != 0x01))
 +    {
 +        ok = false;
@@ -311,10 +594,395 @@ index a957c22..0400642 100644
 +        SendPacketLocked(command::ping, SUBCOMMAND_NONE, 0, nullptr, 0, nullptr, 25);
 +        last_ping_time = std::chrono::steady_clock::now();
 +    }
++}
++
++void SkyloongGK104ProController::RenderPreviewFrameLocked()
++{
++    unsigned char le_data[TOTAL_LED_BYTES];
++    memset(le_data, 0x00, TOTAL_LED_BYTES);
++
++    preview_phase = std::fmod(preview_phase + (float)preview.speed * 1.8f, 360.0f);
++
++    if(preview.mode == SKYLOONG_MODE_MACICE_BLUE)
++    {
++        unsigned char r = RGBGetRValue(preview.color);
++        unsigned char g = RGBGetGValue(preview.color);
++        unsigned char b = RGBGetBValue(preview.color);
++        for(const auto& k : preview.keys)
++        {
++            unsigned int idx = k.location_code * 4;
++            if(idx + 3 < TOTAL_LED_BYTES)
++            {
++                le_data[idx + 0] = r;
++                le_data[idx + 1] = g;
++                le_data[idx + 2] = b;
++                le_data[idx + 3] = (unsigned char)preview.brightness;
++            }
++        }
++    }
++    else if(preview.mode == SKYLOONG_MODE_RGB_GRADIENT)
++    {
++        unsigned char r, g, b;
++        HsvToRgb(preview_phase, 1.0f, r, g, b);
++        for(const auto& k : preview.keys)
++        {
++            unsigned int idx = k.location_code * 4;
++            if(idx + 3 < TOTAL_LED_BYTES)
++            {
++                le_data[idx + 0] = r;
++                le_data[idx + 1] = g;
++                le_data[idx + 2] = b;
++                le_data[idx + 3] = (unsigned char)preview.brightness;
++            }
++        }
++    }
++    else if(preview.mode == SKYLOONG_MODE_BREATHING)
+     {
+-        int index           = leds->at(i).value * 4;
+-        le_data[index++]    = RGBGetRValue(colors[i]);
+-        le_data[index++]    = RGBGetGValue(colors[i]);
+-        le_data[index++]    = RGBGetBValue(colors[i]);
+-        le_data[index++]    = brightness;
++        float rad = preview_phase * (3.14159265f / 180.0f);
++        float amp = 0.5f * (1.0f - std::cos(rad));
++        unsigned char br = (unsigned char)(amp * (float)preview.brightness);
++        unsigned char r  = RGBGetRValue(preview.color);
++        unsigned char g  = RGBGetGValue(preview.color);
++        unsigned char b  = RGBGetBValue(preview.color);
++        for(const auto& k : preview.keys)
++        {
++            unsigned int idx = k.location_code * 4;
++            if(idx + 3 < TOTAL_LED_BYTES)
++            {
++                le_data[idx + 0] = r;
++                le_data[idx + 1] = g;
++                le_data[idx + 2] = b;
++                le_data[idx + 3] = br;
++            }
++        }
++    }
++    else if(preview.mode == SKYLOONG_MODE_SPECTRAL_CYCLE || preview.mode == SKYLOONG_MODE_RAINBOW_WAVES)
++    {
++        bool horizontal   = (preview.mode == SKYLOONG_MODE_SPECTRAL_CYCLE)
++                          || (preview.direction == MODE_DIRECTION_LEFT || preview.direction == MODE_DIRECTION_RIGHT);
++        bool reverse      = (preview.direction == MODE_DIRECTION_RIGHT || preview.direction == MODE_DIRECTION_DOWN);
++        unsigned int span = horizontal ? (preview.cols > 0 ? preview.cols : 1) : (preview.rows > 0 ? preview.rows : 1);
++
++        for(const auto& k : preview.keys)
++        {
++            unsigned int idx = k.location_code * 4;
++            if(idx + 3 < TOTAL_LED_BYTES)
++            {
++                unsigned int pos = horizontal ? k.col : k.row;
++                float offset     = ((float)pos / (float)span) * 360.0f;
++                float hue        = reverse ? (preview_phase - offset) : (preview_phase + offset);
++                unsigned char r, g, b;
++                HsvToRgb(hue, 1.0f, r, g, b);
++                le_data[idx + 0] = r;
++                le_data[idx + 1] = g;
++                le_data[idx + 2] = b;
++                le_data[idx + 3] = (unsigned char)preview.brightness;
++            }
++        }
+     }
++    else if(preview.mode == SKYLOONG_MODE_WINDMILL)
++    {
++        float cx      = (preview.cols > 1) ? ((float)(preview.cols - 1) * 0.5f) : 0.0f;
++        float cy      = (preview.rows > 1) ? ((float)(preview.rows - 1) * 0.5f) : 0.0f;
++        bool reverse  = (preview.direction == MODE_DIRECTION_RIGHT);
+ 
+-    for(int n = 0; n < TOTAL_LED_BYTES; n += LED_BYTES_IN_CHUNK) {
+-        if(n + LED_BYTES_IN_CHUNK <= TOTAL_LED_BYTES)
++        for(const auto& k : preview.keys)
+         {
+-            SetLEDefine(n, &le_data[n], LED_BYTES_IN_CHUNK);
++            unsigned int idx = k.location_code * 4;
++            if(idx + 3 < TOTAL_LED_BYTES)
++            {
++                float angle = std::atan2((float)k.row - cy, (float)k.col - cx) * (180.0f / 3.14159265f);
++                float hue   = reverse ? (preview_phase - angle) : (preview_phase + angle);
++                unsigned char r, g, b;
++                HsvToRgb(hue, 1.0f, r, g, b);
++                le_data[idx + 0] = r;
++                le_data[idx + 1] = g;
++                le_data[idx + 2] = b;
++                le_data[idx + 3] = (unsigned char)preview.brightness;
++            }
++        }
++    }
++
++    SendLedBufferLocked(le_data);
++}
++
++void SkyloongGK104ProController::AppendStaticSlot(std::vector<unsigned char>& payload, unsigned int slot_idx, const std::vector<RGBColor>& colors, const std::vector<led>& leds, int brightness)
++{
++    uint32_t data1_off = (uint32_t)payload.size();
++
++    AppendU16(payload, lighting_effect_type::le_static);
++    AppendU16(payload, STATIC_LIGHTING_BYTES);
++
++    size_t color_base = payload.size();
++    payload.resize(color_base + STATIC_LIGHTING_BYTES, 0x00);
++
++    float scale = (float)brightness / 127.0f;
++    for(size_t i = 0; i < leds.size() && i < colors.size(); i++)
++    {
++        unsigned int loc = leds[i].value;
++        if(loc * 4 + 3 < STATIC_LIGHTING_BYTES)
++        {
++            unsigned char r = (unsigned char)(RGBGetRValue(colors[i]) * scale);
++            unsigned char g = (unsigned char)(RGBGetGValue(colors[i]) * scale);
++            unsigned char b = (unsigned char)(RGBGetBValue(colors[i]) * scale);
++            payload[color_base + loc * 4 + 0] = r;
++            payload[color_base + loc * 4 + 1] = g;
++            payload[color_base + loc * 4 + 2] = b;
++            payload[color_base + loc * 4 + 3] = (r || g || b) ? 0xFF : 0x00;
++        }
++    }
++
++    size_t hdr = slot_idx * 16;
++    WriteU32At(payload, hdr + 0,  data1_off);
++    WriteU32At(payload, hdr + 4,  1);
++    WriteU32At(payload, hdr + 8,  0);
++    WriteU32At(payload, hdr + 12, 0);
++}
++
++void SkyloongGK104ProController::AppendDynamicSlot(std::vector<unsigned char>& payload, unsigned int slot_idx, const skyloong_preview_state& state)
++{
++    uint32_t data1_off = (uint32_t)payload.size();
++
++    unsigned char all_bits[22] = {};
++    for(const auto& k : state.keys)
++    {
++        if(k.location_code < 176)
++        {
++            all_bits[k.location_code / 8] |= (unsigned char)(1 << (k.location_code % 8));
++        }
++    }
++
++    AppendU16(payload, lighting_effect_type::le_dynamic);
++    AppendU16(payload, 22);
++    payload.insert(payload.end(), all_bits, all_bits + 22);
++
++    uint32_t data2_off   = (uint32_t)payload.size();
++    uint32_t data2_count = 0;
++    float    scale       = (float)state.brightness / 127.0f;
++
++    auto append_param = [&](unsigned char color_type, const unsigned char bits[22], unsigned char r, unsigned char g, unsigned char b, uint16_t val1, uint16_t val2)
++    {
++        payload.push_back(color_type);
++        payload.push_back(32);
++        payload.insert(payload.end(), bits, bits + 22);
++        payload.push_back(r);
++        payload.push_back(g);
++        payload.push_back(b);
++        payload.push_back(0x00);
++        AppendU16(payload, val1);
++        AppendU16(payload, val2);
++        data2_count++;
++    };
++
++    if(state.mode == SKYLOONG_MODE_MACICE_BLUE)
++    {
++        unsigned char r = (unsigned char)(RGBGetRValue(state.color) * scale);
++        unsigned char g = (unsigned char)(RGBGetGValue(state.color) * scale);
++        unsigned char b = (unsigned char)(RGBGetBValue(state.color) * scale);
++        append_param(lighting_color_type::le_monochrome, all_bits, r, g, b, 0, 0);
++    }
++    else if(state.mode == SKYLOONG_MODE_RGB_GRADIENT)
++    {
++        uint16_t step = (uint16_t)(state.speed > 0 ? state.speed : 1);
++        unsigned char r = (unsigned char)(255.0f * scale);
++        append_param(lighting_color_type::le_rgb, all_bits, r, 0, 0, step, 0);
++    }
++    else if(state.mode == SKYLOONG_MODE_BREATHING)
++    {
++        uint16_t step = (uint16_t)(state.speed > 0 ? state.speed * 2 : 2);
++        unsigned char r = (unsigned char)(RGBGetRValue(state.color) * scale);
++        unsigned char g = (unsigned char)(RGBGetGValue(state.color) * scale);
++        unsigned char b = (unsigned char)(RGBGetBValue(state.color) * scale);
++        append_param(lighting_color_type::le_breathing, all_bits, r, g, b, step, 2);
++    }
++    else if(state.mode == SKYLOONG_MODE_SPECTRAL_CYCLE || state.mode == SKYLOONG_MODE_RAINBOW_WAVES)
++    {
++        bool horizontal   = (state.mode == SKYLOONG_MODE_SPECTRAL_CYCLE)
++                          || (state.direction == MODE_DIRECTION_LEFT || state.direction == MODE_DIRECTION_RIGHT);
++        bool reverse      = (state.direction == MODE_DIRECTION_RIGHT || state.direction == MODE_DIRECTION_DOWN);
++        unsigned int span = horizontal ? (state.cols > 0 ? state.cols : 1) : (state.rows > 0 ? state.rows : 1);
++        uint16_t step     = (uint16_t)(state.speed > 0 ? state.speed : 1);
++
++        for(unsigned int group = 0; group < span; group++)
++        {
++            unsigned char group_bits[22] = {};
++            bool any = false;
++            for(const auto& k : state.keys)
++            {
++                unsigned int pos = horizontal ? k.col : k.row;
++                if(pos == group && k.location_code < 176)
++                {
++                    group_bits[k.location_code / 8] |= (unsigned char)(1 << (k.location_code % 8));
++                    any = true;
++                }
++            }
++            if(!any)
++            {
++                continue;
++            }
++            float hue = ((float)group / (float)span) * 360.0f;
++            if(reverse)
++            {
++                hue = 360.0f - hue;
++            }
++            unsigned char r, g, b;
++            HsvToRgb(hue, scale, r, g, b);
++            append_param(lighting_color_type::le_rgb, group_bits, r, g, b, step, 0);
++        }
++    }
++    else if(state.mode == SKYLOONG_MODE_WINDMILL)
++    {
++        const unsigned int sectors = 12;
++        float cx      = (state.cols > 1) ? ((float)(state.cols - 1) * 0.5f) : 0.0f;
++        float cy      = (state.rows > 1) ? ((float)(state.rows - 1) * 0.5f) : 0.0f;
++        bool reverse  = (state.direction == MODE_DIRECTION_RIGHT);
++        uint16_t step = (uint16_t)(state.speed > 0 ? state.speed : 1);
++
++        unsigned char sector_bits[sectors][22] = {};
++        bool sector_used[sectors] = {};
++
++        for(const auto& k : state.keys)
++        {
++            if(k.location_code >= 176)
++            {
++                continue;
++            }
++            float angle = std::atan2((float)k.row - cy, (float)k.col - cx) * (180.0f / 3.14159265f);
++            if(angle < 0.0f) angle += 360.0f;
++            unsigned int sec = (unsigned int)(angle / (360.0f / (float)sectors)) % sectors;
++            sector_bits[sec][k.location_code / 8] |= (unsigned char)(1 << (k.location_code % 8));
++            sector_used[sec] = true;
++        }
++
++        for(unsigned int sec = 0; sec < sectors; sec++)
++        {
++            if(!sector_used[sec])
++            {
++                continue;
++            }
++            float hue = ((float)sec / (float)sectors) * 360.0f;
++            if(reverse)
++            {
++                hue = 360.0f - hue;
++            }
++            unsigned char r, g, b;
++            HsvToRgb(hue, scale, r, g, b);
++            append_param(lighting_color_type::le_rgb, sector_bits[sec], r, g, b, step, 0);
++        }
++    }
++
++    size_t hdr = slot_idx * 16;
++    WriteU32At(payload, hdr + 0,  data1_off);
++    WriteU32At(payload, hdr + 4,  1);
++    WriteU32At(payload, hdr + 8,  data2_off);
++    WriteU32At(payload, hdr + 12, data2_count);
++}
++
++bool SkyloongGK104ProController::SaveSlotWithStockPresets(unsigned int target_slot, const skyloong_preview_state& active_state, const std::vector<RGBColor>& colors, const std::vector<led>& leds)
++{
++    if(target_slot >= STOCK_PRESET_SLOTS)
++    {
++        target_slot = 0;
++    }
++
++    std::vector<unsigned char> payload(MAX_LIGHTING_EFFECTS * 16, 0xFF);
++
++    for(unsigned int slot = 0; slot < STOCK_PRESET_SLOTS; slot++)
++    {
++        if(slot == target_slot)
++        {
++            if(active_state.mode == SKYLOONG_MODE_DIRECT)
++            {
++                AppendStaticSlot(payload, slot, colors, leds, active_state.brightness);
++            }
++            else
++            {
++                AppendDynamicSlot(payload, slot, active_state);
++            }
+         }
+         else
+         {
+-            SetLEDefine(n, &le_data[n], TOTAL_LED_BYTES - n);
++            // Fill untouched slots with the 5 stock presets from profile_offline_std.json
++            skyloong_preview_state stock = active_state;
++            stock.brightness = 127;
++
++            switch(slot)
++            {
++                case 0:
++                    stock.mode      = SKYLOONG_MODE_MACICE_BLUE;
++                    stock.color     = ToRGBColor(0x53, 0xA1, 0xFF);
++                    break;
++                case 1:
++                    stock.mode      = SKYLOONG_MODE_RGB_GRADIENT;
++                    stock.speed     = 3;
++                    break;
++                case 2:
++                    stock.mode      = SKYLOONG_MODE_SPECTRAL_CYCLE;
++                    stock.speed     = 10;
++                    stock.direction = MODE_DIRECTION_LEFT;
++                    break;
++                case 3:
++                    stock.mode      = SKYLOONG_MODE_WINDMILL;
++                    stock.speed     = 6;
++                    stock.direction = MODE_DIRECTION_LEFT;
++                    break;
++                case 4:
++                default:
++                    stock.mode      = SKYLOONG_MODE_RAINBOW_WAVES;
++                    stock.speed     = 3;
++                    stock.direction = MODE_DIRECTION_DOWN;
++                    break;
++            }
++            AppendDynamicSlot(payload, slot, stock);
++        }
++    }
++
++    std::lock_guard<std::mutex> lock(dev_mutex);
++    return WriteLayerLightingLocked(MODE_BASE, payload);
++}
++
++bool SkyloongGK104ProController::WriteLayerLightingLocked(unsigned char layer, const std::vector<unsigned char>& payload)
++{
++    // Reset target layer lighting slot in flash before uploading new table
++    if(!SendPacketLocked(command::layer_reset_data, layer, 0, nullptr, 0, nullptr, 250, LAYER_DATA_LIGHTING))
++    {
++        LOG_WARNING("[%s] Failed to reset onboard layer %u lighting", name.c_str(), layer);
++        return false;
++    }
++
++    for(size_t off = 0; off < payload.size(); off += LED_BYTES_IN_CHUNK)
++    {
++        int chunk_len = (off + LED_BYTES_IN_CHUNK <= payload.size()) ? LED_BYTES_IN_CHUNK : (int)(payload.size() - off);
++        if(!SendPacketLocked(command::layer_set_lighting, layer, (int)off, payload.data() + off, chunk_len, nullptr, 250))
++        {
++            LOG_WARNING("[%s] Failed writing onboard lighting chunk at offset %zu", name.c_str(), off);
++            return false;
+         }
+     }
+ 
+-    SendCommand(command::le_define, LE_DEFINE_SAVE);
++    // Briefly activate target layer so firmware commits/refreshes it, then return to Driver mode
++    SendPacketLocked(command::mode, layer, 0, nullptr, 0, nullptr, 150);
++    std::this_thread::sleep_for(50ms);
++    SendPacketLocked(command::mode, MODE_ONLINE, 0, nullptr, 0, nullptr, 150);
++    SendPacketLocked(command::ping, SUBCOMMAND_NONE, 0, nullptr, 0, nullptr, 25);
++    last_ping_time = std::chrono::steady_clock::now();
++
++    LOG_INFO("[%s] Saved lighting effect to onboard memory (layer %u, %zu bytes)", name.c_str(), layer, payload.size());
++    return true;
  }
  
 -void SkyloongGK104ProController::SetLEDefine(int address, unsigned char *le_data, int le_data_length)
-+bool SkyloongGK104ProController::SendPacketLocked(unsigned char command, unsigned char sub_command, int address, const unsigned char *data, int data_length, unsigned char *resp_out, int timeout_ms)
++bool SkyloongGK104ProController::SendPacketLocked(unsigned char command, unsigned char sub_command, int address, const unsigned char *data, int data_length, unsigned char *resp_out, int timeout_ms, unsigned char op3)
  {
 +    unsigned char resp[RESPONSE_SIZE];
 +
@@ -336,7 +1004,11 @@ index a957c22..0400642 100644
 -    buf[0x04]       = (header >> 8) & 0xFF;
 -    buf[0x05]       = (header >> 16) & 0xFF;
 -    buf[0x06]       = (header >> 24) & 0xFF;
-+    if(data != nullptr && data_length > 0)
++    if(op3 != 0)
++    {
++        buf[0x03]   = op3;
++    }
++    else if(data != nullptr && data_length > 0)
 +    {
 +        buf[0x03]   = address & 0xFF;
 +        buf[0x04]   = (address >> 8) & 0xFF;
@@ -383,10 +1055,10 @@ index a957c22..0400642 100644
  
  uint16_t SkyloongGK104ProController::Crc16CcittFalse(const uint8_t *buffer, uint16_t size)
 diff --git a/Controllers/SkyloongController/SkyloongGK104ProController.h b/Controllers/SkyloongController/SkyloongGK104ProController.h
-index 40aeb58..6e77b8c 100644
+index 40aeb58..a250cfb 100644
 --- a/Controllers/SkyloongController/SkyloongGK104ProController.h
 +++ b/Controllers/SkyloongController/SkyloongGK104ProController.h
-@@ -11,24 +11,31 @@
+@@ -11,24 +11,66 @@
  
  #pragma once
  
@@ -414,12 +1086,47 @@ index 40aeb58..6e77b8c 100644
  #define LE_DEFINE_SET               0x01
  #define LE_DEFINE_SAVE              0x02
  
++#define LAYER_DATA_LIGHTING         0x06
++#define STATIC_LIGHTING_BYTES       704
++#define MAX_LIGHTING_EFFECTS        32
++#define STOCK_PRESET_SLOTS          5
++
 +#define SKYLOONG_GK6PLUS_MODEL_ID   656802029
++
++enum
++{
++    SKYLOONG_MODE_DIRECT            = 0,
++    SKYLOONG_MODE_MACICE_BLUE       = 1,
++    SKYLOONG_MODE_RGB_GRADIENT      = 2,
++    SKYLOONG_MODE_SPECTRAL_CYCLE    = 3,
++    SKYLOONG_MODE_WINDMILL          = 4,
++    SKYLOONG_MODE_RAINBOW_WAVES     = 5,
++    SKYLOONG_MODE_BREATHING         = 6
++};
++
++struct skyloong_preview_key
++{
++    unsigned int    location_code;
++    unsigned int    row;
++    unsigned int    col;
++};
++
++struct skyloong_preview_state
++{
++    int                                 mode        = SKYLOONG_MODE_DIRECT;
++    RGBColor                            color       = 0x00FFFFFF;
++    unsigned int                        speed       = 5;
++    unsigned int                        direction   = MODE_DIRECTION_RIGHT;
++    unsigned int                        brightness  = 127;
++    unsigned int                        rows        = 0;
++    unsigned int                        cols        = 0;
++    std::vector<skyloong_preview_key>   keys;
++};
 +
  class SkyloongGK104ProController
  {
  public:
-@@ -37,18 +44,24 @@ public:
+@@ -37,18 +79,33 @@ public:
  
      std::string     GetDeviceLocation();
      std::string     GetDeviceName();
@@ -430,6 +1137,8 @@ index 40aeb58..6e77b8c 100644
 -    void            SendCommand(char command, char sub_command);
 +    void            SendCommand(unsigned char command, unsigned char sub_command);
      void            SendColorPacket(std::vector<RGBColor> colors, std::vector<led> *leds, int brightness);
++    void            SetPreviewEffect(const skyloong_preview_state& state);
++    bool            SaveSlotWithStockPresets(unsigned int target_slot, const skyloong_preview_state& active_state, const std::vector<RGBColor>& colors, const std::vector<led>& leds);
  
  private:
 -    hid_device*     dev;
@@ -444,14 +1153,18 @@ index 40aeb58..6e77b8c 100644
 +    std::atomic<bool>                                   keepalive_thread_run;
 +    std::thread*                                        keepalive_thread;
 +    std::chrono::time_point<std::chrono::steady_clock>  last_ping_time;
++    skyloong_preview_state                              preview;
++    float                                               preview_phase;
  
      uint16_t        Crc16CcittFalse(const uint8_t *buffer, uint16_t size);
 -    void            SetLEDefine(int address, unsigned char *le_data, int le_data_length);
 -    void            SaveLEDefine();
-+    bool            SendPacketLocked(unsigned char command, unsigned char sub_command, int address, const unsigned char *data, int data_length, unsigned char *resp_out, int timeout_ms = 25);
++    bool            SendPacketLocked(unsigned char command, unsigned char sub_command, int address, const unsigned char *data, int data_length, unsigned char *resp_out, int timeout_ms = 25, unsigned char op3 = 0);
++    void            SendLedBufferLocked(const unsigned char *le_data);
++    void            RenderPreviewFrameLocked();
++    void            AppendStaticSlot(std::vector<unsigned char>& payload, unsigned int slot_idx, const std::vector<RGBColor>& colors, const std::vector<led>& leds, int brightness);
++    void            AppendDynamicSlot(std::vector<unsigned char>& payload, unsigned int slot_idx, const skyloong_preview_state& state);
++    bool            WriteLayerLightingLocked(unsigned char layer, const std::vector<unsigned char>& payload);
 +    void            QueryModelId();
 +    void            KeepaliveThread();
  };
--- 
-2.56.1
-
