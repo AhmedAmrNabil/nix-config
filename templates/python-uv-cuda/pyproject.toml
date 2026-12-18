@@ -1,0 +1,17 @@
+[project]
+name = "pytorch-cuda-project"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "torch",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu135"
+url = "https://download.pytorch.org/whl/cu135"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu135" }
+torchvision = { index = "pytorch-cu135" }
+torchaudio = { index = "pytorch-cu135" }
