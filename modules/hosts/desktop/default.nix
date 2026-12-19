@@ -239,21 +239,21 @@
           discover-overlay
         ])
         ++ (with pkgsUnstable; [
-          google-antigravity-no-fhs
+          claude-code
+          epic-games-launcher
+          gh
           google-antigravity-cli
+          google-antigravity-no-fhs
           helium
+          inkscape
           open-scq30
           postman
-          inkscape
-          claude-code
-          gh
         ])
         ++ (with self'.packages; [
           obsidian
           claude-desktop
           prismlauncher-9
           cisco-packet-tracer_9
-          epic-games-launcher
           (discord-phoenix.override {
             patchAccessGate = true;
             useFHSEnv = false;
