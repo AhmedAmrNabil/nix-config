@@ -8,7 +8,10 @@
     {
       programs.micro = {
         enable = true;
-        settings.colorscheme = lib.mkForce "${base}-nix";
+        settings = {
+          colorscheme = lib.mkForce "${base}-nix";
+          mkparents = true;
+        };
       };
 
       xdg.configFile."micro/colorschemes/${base}-nix.micro".text = ''
