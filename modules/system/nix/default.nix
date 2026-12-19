@@ -62,8 +62,12 @@
       dates = "daily";
     };
 
+    # don't delete flake inputs from the nix store
+    system.extraDependencies = lib.mapAttrsToList (_: input: input.outPath) inputs;
+
     nix.registry = lib.mapAttrs (_: flake: { inherit flake; }) inputs // {
       unfree.flake = inputs.self;
     };
+
   };
 }
