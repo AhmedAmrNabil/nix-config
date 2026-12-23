@@ -90,11 +90,6 @@ stdenv.mkDerivation (finalAttrs: {
     "QT_TOOL.lrelease.binary=${lib.getDev qt6Packages.qttools}/bin/lrelease"
   ];
 
-  # fix the autostart path to point to the wrapped binary instead of the original binary
-  preFixup = ''
-    qtWrapperArgs+=(--set-default OPENRGB_AUTOSTART_EXE "openrgb")
-  '';
-
   passthru.withPlugins =
     plugins:
     symlinkJoin {
