@@ -35,6 +35,7 @@
           nix-cfg
           nix-ld
           nvidia
+          plymouth
           secure-boot
           users
 
