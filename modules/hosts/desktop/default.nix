@@ -192,10 +192,6 @@
         package = safeeyes-full;
       };
 
-      # work around HM using pkgs.safeeyes instead of cfg.package
-      # should be fixed in home-manager next update
-      systemd.user.services.safeeyes.Service.ExecStart = lib.mkForce (lib.getExe safeeyes-full);
-
       home.packages =
         (with pkgs; [
           # cli utils
