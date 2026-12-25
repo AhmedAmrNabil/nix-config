@@ -93,6 +93,7 @@
         self.homeModules.btop
         self.homeModules.git
         self.homeModules.micro
+        self.homeModules.catppuccin
       ];
 
       home.shellAliases = {

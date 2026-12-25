@@ -54,6 +54,7 @@
       btop
       git
       micro
+      catppuccin
     ];
   };
 }
