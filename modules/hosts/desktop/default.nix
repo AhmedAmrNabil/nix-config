@@ -45,6 +45,7 @@
         ])
         ++ [
           inputs.eac-nix.nixosModules.update
+          inputs.flydigitool.nixosModules.default
         ];
 
       # --------- Bootloader and updater ------------------
@@ -116,6 +117,7 @@
         package = self'.packages.openrgb-with-all-plugins;
         motherboard = "amd";
       };
+      programs.flydigitool.enable = true;
 
       programs.localsend.enable = true;
       documentation.nixos.enable = false;

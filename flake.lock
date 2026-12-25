@@ -293,6 +293,26 @@
         "type": "github"
       }
     },
+    "flydigitool": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_3",
+        "viiper": "viiper"
+      },
+      "locked": {
+        "lastModified": 1798221670,
+        "narHash": "sha256-M+jNRSmlc9xz9CM02B5qLf7dm1MCGILrNz7y6OTiKB8=",
+        "ref": "cross-platform",
+        "rev": "8854b035ffed49576351e5c19402063b93c22b38",
+        "revCount": 49,
+        "type": "git",
+        "url": "ssh://git@github.com/AhmedAmrNabil/FlydigiTool.git"
+      },
+      "original": {
+        "ref": "cross-platform",
+        "type": "git",
+        "url": "ssh://git@github.com/AhmedAmrNabil/FlydigiTool.git"
+      }
+    },
     "git-hooks-nix": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -675,6 +695,22 @@
       "locked": {
         "lastModified": 1797243615,
         "narHash": "sha256-cYyke1a3amlesLdu33moyhg7741pkxk5mSHfta6kYyo=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1797243615,
+        "narHash": "sha256-cYyke1a3amlesLdu33moyhg7741pkxk5mSHfta6kYyo=",
         "owner": "nixos",
         "repo": "nixpkgs",
         "rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978",
@@ -739,6 +775,7 @@
         "determinate": "determinate",
         "eac-nix": "eac-nix",
         "flake-parts": "flake-parts_2",
+        "flydigitool": "flydigitool",
         "helium": "helium",
         "home-manager": "home-manager",
         "import-tree": "import-tree",
@@ -747,7 +784,7 @@
         "nix-search-tv": "nix-search-tv",
         "nixcord": "nixcord",
         "nixos-wsl": "nixos-wsl",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_4",
         "nixpkgs-discord": "nixpkgs-discord",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "plasma-manager": "plasma-manager",
@@ -893,6 +930,23 @@
       "original": {
         "owner": "numtide",
         "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "viiper": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798215748,
+        "narHash": "sha256-pQTMPyUvO5D+a12G8WrORXFO9WgmTyxpPoBP74AdaJo=",
+        "owner": "AhmedAmrNabil",
+        "repo": "VIIPER",
+        "rev": "1fe5721a258abbbca83cfec5fdb1ba9b4c8b2efa",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AhmedAmrNabil",
+        "ref": "feat/xboxone",
+        "repo": "VIIPER",
         "type": "github"
       }
     },

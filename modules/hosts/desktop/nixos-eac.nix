@@ -22,6 +22,8 @@
       # ex: v4l2loopback is an out-of-tree module, but it has a signed in-tree module, so it will work fine
       boot.extraModulePackages = lib.mkForce [ ];
 
+      programs.flydigitool.enable = lib.mkForce false;
+
       programs.eac-nix = {
         enable = true;
         nvidia.enable = true;

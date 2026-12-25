@@ -63,6 +63,10 @@
       url = "github:nix-community/lanzaboote";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    flydigitool = {
+      url = "git+ssh://git@github.com/AhmedAmrNabil/FlydigiTool.git?ref=cross-platform";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
