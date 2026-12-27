@@ -204,6 +204,7 @@
           opencode
           pciutils
           tty-clock
+          timr-tui
           usbutils
           wayland-utils
           wl-clipboard
@@ -212,33 +213,27 @@
           # nix utils
           nixd
           nixfmt
-          nix-output-monitor
           mcp-nixos
 
           # development
-          jdk25
+          jdk21
           nodejs_22
           pnpm
           # python3
           uv
-          android-tools
+          androidenv.androidPkgs.platform-tools
 
           # gui apps
-          element-desktop
           handbrake
           transmission_4-qt
           vlc
           xournalpp
           teams-for-linux
           heroic
-          kdePackages.kdenlive
 
           # gaming
-          mangohud
-          discover-overlay
         ])
         ++ (with pkgsUnstable; [
-          claude-code
           epic-games-launcher
           gh
           google-antigravity-cli
@@ -246,13 +241,10 @@
           helium
           inkscape
           open-scq30
-          postman
         ])
         ++ (with self'.packages; [
           obsidian
-          claude-desktop
-          prismlauncher-9
-          cisco-packet-tracer_9
+          prismlauncher_9
           (discord-phoenix.override {
             patchAccessGate = true;
             useFHSEnv = false;
