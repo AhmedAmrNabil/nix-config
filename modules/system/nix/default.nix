@@ -62,8 +62,22 @@
       dates = "daily";
     };
 
-    # don't delete flake inputs from the nix store
-    system.extraDependencies = lib.mapAttrsToList (_: input: input.outPath) inputs;
+    # don't delete flake inputs (or evaluated transitive inputs) from the nix store
+    system.extraDependencies =
+      let
+        directInputs = lib.mapAttrsToList (_: input: input.outPath) inputs;
+        transitiveInputs = lib.filter (x: x != null) [
+          (inputs.determinate.inputs.nixpkgs.outPath or null)
+          (inputs.determinate.inputs.nix.inputs.nixpkgs.outPath or null)
+          (inputs.lanzaboote.inputs.rust-overlay.outPath or null)
+          (inputs.lanzaboote.inputs.crane.outPath or null)
+          (inputs.helium.inputs.utils.outPath or null)
+          (inputs.flydigitool.inputs.viiper.outPath or null)
+          (inputs.antigravity-nix.inputs.flake-utils.outPath or null)
+          (inputs.nix-search-tv.inputs.flake-utils.outPath or null)
+        ];
+      in
+      lib.unique (directInputs ++ transitiveInputs);
 
     nix.registry = lib.mapAttrs (_: flake: { inherit flake; }) inputs // {
       unfree.flake = inputs.self;
