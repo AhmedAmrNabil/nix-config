@@ -14,7 +14,7 @@
       direnv
       devenv
       yazi
-      nix-your-shell
+      # nix-your-shell
     ];
   };
 }
