@@ -19,12 +19,16 @@ in
       pkgs,
       ...
     }:
+    let
+      android-tools = pkgs.androidenv.androidPkgs.platform-tools;
+      scrcpy = pkgs.scrcpy.override { inherit android-tools; };
+    in
     {
-      home.packages = with pkgs; [
+      home.packages = [
         scrcpy
         (pkgs.writeShellScriptBin "start-scrcpy-camera" ''
           #bash
-          exec ${pkgs.scrcpy}/bin/scrcpy \
+          exec ${scrcpy}/bin/scrcpy \
             --video-source=camera \
             --v4l2-sink=/dev/video${toString scrcpyCameraIdx} \
             --camera-id=0 \
