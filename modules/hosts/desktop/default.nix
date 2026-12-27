@@ -232,6 +232,7 @@
           heroic
 
           # gaming
+          prismlauncher
         ])
         ++ (with pkgsUnstable; [
           epic-games-launcher
@@ -244,7 +245,6 @@
         ])
         ++ (with self'.packages; [
           obsidian
-          prismlauncher_9
           (discord-phoenix.override {
             patchAccessGate = true;
             useFHSEnv = false;
