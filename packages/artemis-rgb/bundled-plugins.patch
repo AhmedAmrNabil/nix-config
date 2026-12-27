@@ -1,0 +1,133 @@
+diff --git a/src/Artemis.Core/Plugins/PluginFeature.cs b/src/Artemis.Core/Plugins/PluginFeature.cs
+index a7430da..5fb83ee 100644
+--- a/src/Artemis.Core/Plugins/PluginFeature.cs
++++ b/src/Artemis.Core/Plugins/PluginFeature.cs
+@@ -193,29 +193,30 @@ public abstract class PluginFeature : CorePropertyChanged, IDisposable
+ 
+     #region Loading
+ 
+-    internal void CreateLockFile()
++    private string GetLockFilePath()
+     {
+         if (Plugin == null)
+             throw new ArtemisCoreException("Cannot lock a plugin feature that is not associated with a plugin");
+ 
+-        File.Create(Plugin.ResolveRelativePath($"{GetType().FullName}.lock")).Close();
++        string locksDirectory = Path.Combine(Constants.DataFolder, "PluginLocks");
++        Directory.CreateDirectory(locksDirectory);
++        return Path.Combine(locksDirectory, $"{Plugin.Guid}-{GetType().FullName}.lock");
+     }
+ 
+-    internal void DeleteLockFile()
++    internal void CreateLockFile()
+     {
+-        if (Plugin == null)
+-            throw new ArtemisCoreException("Cannot lock a plugin feature that is not associated with a plugin");
++        File.Create(GetLockFilePath()).Close();
++    }
+ 
++    internal void DeleteLockFile()
++    {
+         if (GetLockFileCreated())
+-            File.Delete(Plugin.ResolveRelativePath($"{GetType().FullName}.lock"));
++            File.Delete(GetLockFilePath());
+     }
+ 
+     internal bool GetLockFileCreated()
+     {
+-        if (Plugin == null)
+-            throw new ArtemisCoreException("Cannot lock a plugin feature that is not associated with a plugin");
+-
+-        return File.Exists(Plugin.ResolveRelativePath($"{GetType().FullName}.lock"));
++        return File.Exists(GetLockFilePath());
+     }
+ 
+     #endregion
+diff --git a/src/Artemis.Core/Services/PluginManagementService.cs b/src/Artemis.Core/Services/PluginManagementService.cs
+index d1e2d72..3b67b9f 100644
+--- a/src/Artemis.Core/Services/PluginManagementService.cs
++++ b/src/Artemis.Core/Services/PluginManagementService.cs
+@@ -188,6 +188,36 @@ internal class PluginManagementService : IPluginManagementService
+             }
+         }
+ 
++        DirectoryInfo bundledPluginDirectory = new(Path.Combine(Constants.ApplicationFolder, "Plugins"));
++        if (bundledPluginDirectory.Exists)
++        {
++            foreach (DirectoryInfo subDirectory in bundledPluginDirectory.EnumerateDirectories())
++            {
++                try
++                {
++                    string metadataFile = Path.Combine(subDirectory.FullName, "plugin.json");
++                    if (!File.Exists(metadataFile))
++                        continue;
++
++                    PluginInfo? bundledInfo = CoreJson.Deserialize<PluginInfo>(File.ReadAllText(metadataFile));
++                    if (bundledInfo == null)
++                        continue;
++
++                    lock (_plugins)
++                    {
++                        if (_plugins.Any(p => p.Guid == bundledInfo.Guid))
++                            continue;
++                    }
++
++                    LoadPlugin(subDirectory);
++                }
++                catch (Exception e)
++                {
++                    _logger.Warning(new ArtemisPluginException($"Failed to load bundled plugin at {subDirectory}", e), "Plugin exception");
++                }
++            }
++        }
++
+         // ReSharper disable InconsistentlySynchronizedField - It's read-only, idc
+         _logger.Debug("Loaded {count} plugin(s)", _plugins.Count);
+ 
+@@ -589,17 +619,20 @@ internal class PluginManagementService : IPluginManagementService
+                 UnloadPlugin(plugin);
+         }
+ 
+-        // Delete plugin.json since that should never be in use and prevents future loads
+-        File.Delete(Path.Combine(directory.FullName, "plugin.json"));
+-
+-        try
+-        {
+-            // Give a good effort to remove the directory, files may be in use though :\
+-            directory.Delete(true);
+-        }
+-        catch (Exception e)
++        if (!directory.FullName.StartsWith(Constants.ApplicationFolder))
+         {
+-            _logger.Warning(e, "Failed to fully remove plugin directory {Directory}", directory.FullName);
++            // Delete plugin.json since that should never be in use and prevents future loads
++            File.Delete(Path.Combine(directory.FullName, "plugin.json"));
++
++            try
++            {
++                // Give a good effort to remove the directory, files may be in use though :\
++                directory.Delete(true);
++            }
++            catch (Exception e)
++            {
++                _logger.Warning(e, "Failed to fully remove plugin directory {Directory}", directory.FullName);
++            }
+         }
+ 
+         if (removeSettings)
+diff --git a/src/Artemis.UI.Shared/Services/Window/WindowService.cs b/src/Artemis.UI.Shared/Services/Window/WindowService.cs
+index 53bad36..af1c9ca 100644
+--- a/src/Artemis.UI.Shared/Services/Window/WindowService.cs
++++ b/src/Artemis.UI.Shared/Services/Window/WindowService.cs
+@@ -182,7 +182,9 @@ internal class WindowService : IWindowService
+         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime classic)
+             throw new ArtemisSharedUIException("Find an open window when application lifetime is not IClassicDesktopStyleApplicationLifetime.");
+ 
+-        Window? parent = classic.Windows.FirstOrDefault(w => w.IsActive && w.ShowInTaskbar) ?? classic.MainWindow;
++        Window? parent = classic.Windows.FirstOrDefault(w => w.IsActive && w.ShowInTaskbar)
++            ?? classic.Windows.FirstOrDefault(w => w.ShowInTaskbar)
++            ?? classic.MainWindow;
+         return parent;
+     }
+ }
+\ No newline at end of file
