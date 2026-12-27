@@ -228,6 +228,7 @@
           transmission_4-qt
           vlc
           xournalpp
+          obsidian
           teams-for-linux
           heroic
 
@@ -244,7 +245,7 @@
           open-scq30
         ])
         ++ (with self'.packages; [
-          obsidian
+          artemis-rgb
           (discord-phoenix.override {
             patchAccessGate = true;
             useFHSEnv = false;
