@@ -137,11 +137,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797347769,
-        "narHash": "sha256-g+BEDdKtGiQZq7P+zG3HJAwSg++oIKrSIxKIU4nEpcg=",
+        "lastModified": 1798380417,
+        "narHash": "sha256-uBq8jveB2mEfEW5i7n+uEVEz93vbikjUaMG5NDIC5mw=",
         "owner": "AhmedAmrNabil",
         "repo": "eac-nix",
-        "rev": "db7128499592743e2fb55a10e3029ec7a2ad9947",
+        "rev": "5b1adbb9027565073911dffafa823d1772ca1f6f",
         "type": "github"
       },
       "original": {
