@@ -295,15 +295,17 @@
     },
     "flydigitool": {
       "inputs": {
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": [
+          "nixpkgs"
+        ],
         "viiper": "viiper"
       },
       "locked": {
-        "lastModified": 1798221670,
-        "narHash": "sha256-M+jNRSmlc9xz9CM02B5qLf7dm1MCGILrNz7y6OTiKB8=",
+        "lastModified": 1798334224,
+        "narHash": "sha256-j+1UzzQDcbMbk/Y7eXaCn3b3G+18HSEjk5Omc/EyQv4=",
         "ref": "cross-platform",
-        "rev": "8854b035ffed49576351e5c19402063b93c22b38",
-        "revCount": 49,
+        "rev": "30509a08fc0d9559deafd6279f815cdeaa63c00d",
+        "revCount": 60,
         "type": "git",
         "url": "ssh://git@github.com/AhmedAmrNabil/FlydigiTool.git"
       },
@@ -695,22 +697,6 @@
       "locked": {
         "lastModified": 1797243615,
         "narHash": "sha256-cYyke1a3amlesLdu33moyhg7741pkxk5mSHfta6kYyo=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978",
-        "type": "github"
-      }
-    },
-    "nixpkgs_4": {
-      "locked": {
-        "lastModified": 1797243615,
-        "narHash": "sha256-cYyke1a3amlesLdu33moyhg7741pkxk5mSHfta6kYyo=",
         "owner": "nixos",
         "repo": "nixpkgs",
         "rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978",
@@ -784,7 +770,7 @@
         "nix-search-tv": "nix-search-tv",
         "nixcord": "nixcord",
         "nixos-wsl": "nixos-wsl",
-        "nixpkgs": "nixpkgs_4",
+        "nixpkgs": "nixpkgs_3",
         "nixpkgs-discord": "nixpkgs-discord",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "plasma-manager": "plasma-manager",
@@ -936,11 +922,11 @@
     "viiper": {
       "flake": false,
       "locked": {
-        "lastModified": 1798215748,
-        "narHash": "sha256-pQTMPyUvO5D+a12G8WrORXFO9WgmTyxpPoBP74AdaJo=",
+        "lastModified": 1798333178,
+        "narHash": "sha256-XZ0VMAVvLzndik0aQ0Z+QsUX0Rui6EEG3x5Bbuwfs7k=",
         "owner": "AhmedAmrNabil",
         "repo": "VIIPER",
-        "rev": "1fe5721a258abbbca83cfec5fdb1ba9b4c8b2efa",
+        "rev": "7f05c70880f649e80baab5efa6e473c5e44a6711",
         "type": "github"
       },
       "original": {
