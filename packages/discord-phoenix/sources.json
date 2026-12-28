@@ -1,21 +1,21 @@
 {
   "canary": {
     "aarch64-darwin": {
-      "version": "2.0.101555",
-      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.101555/full.distro",
-      "hash": "sha256:a96dc5287ae4da71274b7bbc19e53aa851d527484139065a1a202f59536cec7b"
+      "version": "2.0.102250",
+      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.102250/full.distro",
+      "hash": "sha256:c3f72efc0718e8788d504655a634f8b5d6a2f5f5d6fa0717cebb5cf649abc7c0"
     },
     "x86_64-linux": {
-      "version": "2.0.101555",
-      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.101555/full.distro",
-      "hash": "sha256:0523be7ab4b6dff52259deceabefd381fffce783cb2c73e1cd500b190413a6c9"
+      "version": "2.0.102250",
+      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.102250/full.distro",
+      "hash": "sha256:b453c5c109b006b868b5dbc0aa4883bf56801c710cd38309f6d3e5f0e7ced0e5"
     }
   },
   "development": {
     "aarch64-darwin": {
-      "version": "2.0.101497",
-      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/arm64/2.0.101497/full.distro",
-      "hash": "sha256:addda42c939ef0264ad267a50edc72b5c7d8d12498235ce586051df477fc4b53"
+      "version": "2.0.102043",
+      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/arm64/2.0.102043/full.distro",
+      "hash": "sha256:7972bbe2487aa0dd95628c0283d8d2d259f3191e99681fb352540e6ddd48e198"
     },
     "aarch64-linux": {
       "version": "2.0.2",
@@ -23,33 +23,33 @@
       "hash": "sha256:86d0af33f9defaaae2e30450b5edc7518e26c1c74f3fedf28d051ff59846c403"
     },
     "x86_64-linux": {
-      "version": "2.0.101497",
-      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.101497/full.distro",
-      "hash": "sha256:121dc68dd1ce3b1106cf640c0fa1a60000a1eda8c76a69e55b255a59454deec4"
+      "version": "2.0.102043",
+      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.102043/full.distro",
+      "hash": "sha256:7d77c3b393f61941f92a42d99645b19c43b705d450776570ec7ce0a825de6364"
     }
   },
   "ptb": {
     "aarch64-darwin": {
-      "version": "2.0.101505",
-      "url": "https://ptb.dl2.discordapp.net/distro/phoenix/ptb/osx/arm64/2.0.101505/full.distro",
-      "hash": "sha256:f9ab9a0454eca60d0ca6a9366445d2169190602f1e93bc045a6ac525e7f6dbe5"
+      "version": "2.0.102154",
+      "url": "https://ptb.dl2.discordapp.net/distro/phoenix/ptb/osx/arm64/2.0.102154/full.distro",
+      "hash": "sha256:bc75ff7405b8399ecdcea07b602ef6122ddb0cf6c26b34116b2a69f63314dd00"
     },
     "x86_64-linux": {
-      "version": "2.0.101505",
-      "url": "https://ptb.dl2.discordapp.net/distro/phoenix/ptb/linux/x64/2.0.101505/full.distro",
-      "hash": "sha256:00a881115473faf4dd542eb3b60fc1a2d51c2f28e4e4bc7975fe15ef20bc0a8e"
+      "version": "2.0.102199",
+      "url": "https://ptb.dl2.discordapp.net/distro/phoenix/ptb/linux/x64/2.0.102199/full.distro",
+      "hash": "sha256:b28dfe095f2a66880903fbfdfdbdaa0a79eb1499ca88163ddacc79977df280d2"
     }
   },
   "stable": {
     "aarch64-darwin": {
-      "version": "2.0.101321",
-      "url": "https://stable.dl2.discordapp.net/distro/phoenix/stable/osx/arm64/2.0.101321/full.distro",
-      "hash": "sha256:ba983368bb65394683e5b7fcad5e15800ddbc1ef2a480c165199131518e33e93"
+      "version": "2.0.102170",
+      "url": "https://stable.dl2.discordapp.net/distro/phoenix/stable/osx/arm64/2.0.102170/full.distro",
+      "hash": "sha256:7899e28d4deeb34a2382c777e67c19bba81bc34ec0172c85ddcd1ccc6b6391de"
     },
     "x86_64-linux": {
-      "version": "2.0.101321",
-      "url": "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.101321/full.distro",
-      "hash": "sha256:50cbc79631bd1f426f01b775333c0c2d579aa4e565c227d8bbb5fe38c6128577"
+      "version": "2.0.102204",
+      "url": "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.102204/full.distro",
+      "hash": "sha256:5c07dec9a82f8b5510b1d90e95fb71ce053b2c0067a0a7b23f3b4768f601a46b"
     }
   }
 }
