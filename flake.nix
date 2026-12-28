@@ -4,6 +4,7 @@
   inputs = {
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
+    nixpkgs-2511.url = "github:nixos/nixpkgs/nixos-25.11";
     nixpkgs-discord.url = "github:nixos/nixpkgs/nixos-unstable";
     nixcord = {
       url = "github:4evy/nixcord";
