@@ -65,7 +65,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     flydigitool = {
-      url = "git+ssh://git@github.com/AhmedAmrNabil/FlydigiTool.git?ref=cross-platform";
+      url = "git+ssh://git@github.com/AhmedAmrNabil/FlydigiTool.git?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

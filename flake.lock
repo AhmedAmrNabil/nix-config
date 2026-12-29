@@ -301,16 +301,16 @@
         "viiper": "viiper"
       },
       "locked": {
-        "lastModified": 1798334224,
-        "narHash": "sha256-j+1UzzQDcbMbk/Y7eXaCn3b3G+18HSEjk5Omc/EyQv4=",
-        "ref": "cross-platform",
-        "rev": "30509a08fc0d9559deafd6279f815cdeaa63c00d",
-        "revCount": 60,
+        "lastModified": 1798507304,
+        "narHash": "sha256-E6uDw/9TolafLffE6K+SmzmkKXNrU6030SZm0bzBL2s=",
+        "ref": "main",
+        "rev": "19f3b7894c862caf4d8ed5d8314443b2e36afda7",
+        "revCount": 67,
         "type": "git",
         "url": "ssh://git@github.com/AhmedAmrNabil/FlydigiTool.git"
       },
       "original": {
-        "ref": "cross-platform",
+        "ref": "main",
         "type": "git",
         "url": "ssh://git@github.com/AhmedAmrNabil/FlydigiTool.git"
       }
