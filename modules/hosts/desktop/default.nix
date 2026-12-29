@@ -96,15 +96,30 @@
       systemd.services.NetworkManager-wait-online.enable = false;
       services.fwupd.enable = false;
 
+      # Sunshine configuration
       services.sunshine = {
         enable = true;
         autoStart = true;
         capSysAdmin = true; # needed for KMS capture on Wayland
         openFirewall = true;
       };
-
       hardware.uinput.enable = true;
       users.users.${username}.extraGroups = [ "uinput" ];
+
+      # EarlyOOM
+      services.earlyoom = {
+        enable = true;
+        enableNotifications = true;
+        freeMemThreshold = 5;
+        freeSwapThreshold = 10;
+        extraArgs = [
+          # earlyoom matches the 15-char kernel `comm` name
+          "--avoid"
+          "^(systemd|kwin_wayland|plasmashell|sshd|gamescope|wineserver)$|\\.exe$"
+          "--prefer"
+          "^(WebKitWebProces|Isolated Web Co|firefox|chromium|chrome|electron|discord|vesktop)$"
+        ];
+      };
 
       # --------- Packages ------------------
       environment.systemPackages = with pkgs; [
@@ -193,6 +208,13 @@
         enable = true;
         package = safeeyes-full;
       };
+
+      xdg.configFile."systemd/user/app-epic\\x2dgames\\x2dlauncher@.service.d/memory.conf".text = ''
+        [Service]
+        MemoryHigh=3G
+        MemoryMax=4G
+        MemorySwapMax=0
+      '';
 
       home.packages =
         (with pkgs; [
