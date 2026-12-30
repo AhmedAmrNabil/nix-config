@@ -31,6 +31,7 @@
           boot
           ddcci
           fonts
+          clearstem
           kernel
           nix-cfg
           nix-ld
