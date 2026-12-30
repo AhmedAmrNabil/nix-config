@@ -1,0 +1,42 @@
+--- a/crates/mystify/src/session.rs
++++ b/crates/mystify/src/session.rs
+@@ -2263,7 +2263,6 @@
+         self.v.startup_deferred_done = true;
+         if !cfg!(test) {
+             self.jobs.dj_access();
+-            self.updater.check_quiet();
+         }
+         if !self.v.history_loading && self.v.history_at == 0. {
+             self.v.history_loading = true;
+--- a/crates/mystify/src/settings.rs
++++ b/crates/mystify/src/settings.rs
+@@ -1104,29 +1104,6 @@
+                 crate::setup::portable_action(ui, &mut this.setup_child);
+             },
+         );
+-        self.settings_card(
+-            ui,
+-            "updates",
+-            tr("Updates"),
+-            tr("Check for newer Mystify releases"),
+-            |this, ui| {
+-                let checking = this.updater.checking();
+-                let a = row(ui, 36.);
+-                let offset = if checking && !this.extra.reduce {
+-                    sized_spinner(ui, a.min + vec2(10., 18.), 0.9, 8.);
+-                    26.
+-                } else { 0. };
+-                text(ui, sub(a, offset, 0., a.width() - offset, 36.), &this.updater.summary(), 14., Weight::Medium, MUTED);
+-                let b = row(ui, 40.);
+-                this.v.settings_find.mark(ui, b, tr("Check for updates"));
+-                if ui.add_enabled(!checking, |ui| {
+-                    pill(ui, "check-update", sub(b, 0., 0., b.width().min(214.), 40.), tr("Check for updates"), Some(Icon::Download), false)
+-                }) {
+-                    this.updater.check_now();
+-                    ui.ctx.request_repaint();
+-                }
+-            },
+-        );
+     }
+ 
+     fn crossfade_length(&mut self, ui: &mut Ui) {

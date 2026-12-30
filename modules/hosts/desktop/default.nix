@@ -272,6 +272,7 @@
             patchAccessGate = true;
             useFHSEnv = false;
           })
+          mystify
         ])
         ++ [
           gdu-clean
