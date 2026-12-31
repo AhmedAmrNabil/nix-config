@@ -57,6 +57,9 @@
             pkgs.openrgb-plugin-hardwaresync
             autoPackages.openrgb-plugin-visualmap
           ];
+          waywallen-with-plugins = autoPackages.waywallen.withPlugins [
+            autoPackages.open-wallpaper-engine
+          ];
         };
     };
 }
