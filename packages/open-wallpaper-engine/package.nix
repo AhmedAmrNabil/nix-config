@@ -60,6 +60,7 @@
   nspr,
   nss,
   pango,
+  pciutils,
   systemd,
 }:
 
@@ -158,9 +159,11 @@ llvmPkgs.stdenv.mkDerivation (finalAttrs: {
   appendRunpaths = [
     "$ORIGIN"
     "${waywallen}/lib"
-  ];
+  ]
+  ++ map (p: "${lib.getLib p}/lib") finalAttrs.runtimeDependencies;
 
   # Libraries loaded dynamically via dlopen at runtime (Vulkan, OpenGL/EGL, Wayland, X11, OpenAL, VA-API, CEF).
+  # Also added to appendRunpaths so dlopen() calls inside libcef.so (e.g. ANGLE loading libEGL.so.1) find them.
   runtimeDependencies = map lib.getLib [
     waywallen
     vulkan-loader
@@ -192,6 +195,7 @@ llvmPkgs.stdenv.mkDerivation (finalAttrs: {
     nspr
     dbus
     cups
+    pciutils
     systemd
   ];
 
