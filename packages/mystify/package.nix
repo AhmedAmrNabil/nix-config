@@ -46,6 +46,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   patches = [
     ./0001-disable-updater.patch
+    ./0002-sync-mpris-on-wake.patch
   ];
 
   postPatch = lib.optionalString finalAttrs.finalPackage.doCheck ''

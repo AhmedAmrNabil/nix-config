@@ -1,0 +1,37 @@
+--- a/crates/mystify/src/main.rs
++++ b/crates/mystify/src/main.rs
+@@ -759,12 +759,12 @@
+             d.local = a.clone();
+             d.sync_upnp_playback();
+             d.mix_tick();
+-            if let Some(media) = &mut d.media {
+-                d.v.media_error = media.sync(&a).is_err();
+-            }
+             if d.v.connect_remote.is_empty() {
+                 d.audio = d.apply_upnp_display(&a);
+             }
++            if let Some(media) = &mut d.media {
++                d.v.media_error = media.sync(&d.audio).is_err();
++            }
+             d.tick_listening();
+             d.tick_output_profile();
+             d.sleep_poll(None);
+@@ -819,9 +819,17 @@
+         self.pump_tray(ctx);
+         // A covered window gets no frames, and the next song still needs its transition.
+         if let Some(d) = self.desk.as_mut() {
+-            d.local = d.player.snapshot();
++            let a = d.player.snapshot();
++            d.local = a.clone();
+             d.sync_upnp_playback();
+             d.mix_tick();
++            if d.v.connect_remote.is_empty() {
++                d.audio = d.apply_upnp_display(&a);
++            }
++            if let Some(media) = &mut d.media {
++                d.v.media_error = media.sync(&d.audio).is_err();
++            }
++            d.sync_tray();
+             d.extensions_step(Some(ctx))
+         }
+     }
