@@ -46,6 +46,27 @@
   gsettings-desktop-schemas,
 }:
 
+let
+  # Libraries needed at build time and loaded dynamically via dlopen at runtime
+  # (Vulkan, OpenGL/EGL, Wayland, X11, audio, VA-API, WebKitGTK 6.0 / GTK 4).
+  runtimeLibs = [
+    vulkan-loader
+    libGL
+    wayland
+    libgbm
+    libva
+    libpulseaudio
+    libxkbcommon
+    libxcb
+    libx11
+    libxext
+    libxrender
+    libxi
+    ffmpeg-headless
+    webkitgtk_6_0
+    gtk4
+  ];
+in
 llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   pname = "waywallen";
   version = "0.7.2";
@@ -86,13 +107,8 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
     autoPatchelfHook
   ];
 
-  buildInputs = [
-    libpulseaudio
-    wayland
+  buildInputs = runtimeLibs ++ [
     wayland-protocols
-    ffmpeg-headless
-    libgbm
-    libva
     fontconfig
     freetype
     harfbuzz
@@ -103,17 +119,7 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
     lua5_5
     sqlite
     zstd
-    vulkan-loader
     vulkan-headers
-    libGL
-    libxkbcommon
-    libxcb
-    libx11
-    libxext
-    libxrender
-    libxi
-    webkitgtk_6_0
-    gtk4
     glib-networking
     gsettings-desktop-schemas
   ];
@@ -134,24 +140,7 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
     "${placeholder "bridge"}/lib"
   ];
 
-  # Libraries loaded dynamically via dlopen at runtime (Vulkan, OpenGL/EGL, Wayland, X11, audio, VA-API, WebKitGTK 6.0 / GTK 4).
-  runtimeDependencies = map lib.getLib [
-    vulkan-loader
-    libGL
-    wayland
-    libgbm
-    libva
-    libpulseaudio
-    libxkbcommon
-    libxcb
-    libx11
-    libxext
-    libxrender
-    libxi
-    ffmpeg-headless
-    webkitgtk_6_0
-    gtk4
-  ];
+  runtimeDependencies = map lib.getLib runtimeLibs;
 
   hardeningDisable = [ "fortify" ];
 

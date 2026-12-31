@@ -55,6 +55,42 @@
   systemdLibs,
 }:
 
+let
+  # Libraries needed at build time and loaded dynamically via dlopen at runtime
+  # (Vulkan, OpenGL/EGL, Wayland, X11, OpenAL, VA-API, CEF).
+  runtimeLibs = [
+    waywallen.bridge
+    vulkan-loader
+    libGL
+    libdrm
+    libgbm
+    libva
+    ffmpeg-headless
+    openal
+    libpulseaudio
+    wayland
+    libxkbcommon
+    libxcb
+    libx11
+    libxcomposite
+    libxdamage
+    libxext
+    libxfixes
+    libxrandr
+    libxrender
+    libxscrnsaver
+    libxi
+    libxtst
+    libxshmfence
+    alsa-lib
+    gtk3
+    nss
+    nspr
+    dbus
+    cups
+    systemdLibs
+  ];
+in
 llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   pname = "open-wallpaper-engine";
   version = "0.4.3";
@@ -83,48 +119,18 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
     autoPatchelfHook
   ];
 
-  buildInputs = [
-    waywallen.bridge
-    vulkan-loader
+  buildInputs = runtimeLibs ++ [
     vulkan-headers
-    libGL
-    libdrm
-    libgbm
-    libva
-    ffmpeg-headless
     lz4
-    openal
     freetype
     harfbuzz
     fontconfig
     expat
-    libpulseaudio
-    wayland
-    libxkbcommon
-    libxcb
-    libx11
-    libxcomposite
-    libxdamage
-    libxext
-    libxfixes
-    libxrandr
-    libxrender
-    libxscrnsaver
-    libxi
-    libxtst
-    libxshmfence
-    alsa-lib
     at-spi2-atk
     at-spi2-core
     cairo
-    cups
-    dbus
     glib
-    gtk3
-    nspr
-    nss
     pango
-    systemdLibs
   ];
 
   dontBuild = true;
@@ -137,47 +143,19 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   # Strip unneeded local symbols in fixupPhase while preserving dynamic symbols.
   stripDebugFlags = [ "--strip-unneeded" ];
 
+  # Also add runtimeDependencies to appendRunpaths so dlopen() calls inside
+  # libcef.so (e.g. ANGLE loading libEGL.so.1) find them.
   appendRunpaths = [
     "$ORIGIN"
-    "${waywallen.bridge}/lib"
   ]
-  ++ map (p: "${lib.getLib p}/lib") finalAttrs.runtimeDependencies;
+  ++ map (p: "${p}/lib") finalAttrs.runtimeDependencies;
 
-  # Libraries loaded dynamically via dlopen at runtime (Vulkan, OpenGL/EGL, Wayland, X11, OpenAL, VA-API, CEF).
-  # Also added to appendRunpaths so dlopen() calls inside libcef.so (e.g. ANGLE loading libEGL.so.1) find them.
-  runtimeDependencies = map lib.getLib [
-    waywallen.bridge
-    vulkan-loader
-    libGL
-    libdrm
-    libgbm
-    libva
-    ffmpeg-headless
-    openal
-    libpulseaudio
-    wayland
-    libxkbcommon
-    libxcb
-    libx11
-    libxcomposite
-    libxdamage
-    libxext
-    libxfixes
-    libxrandr
-    libxrender
-    libxscrnsaver
-    libxi
-    libxtst
-    libxshmfence
-    alsa-lib
-    gtk3
-    nss
-    nspr
-    dbus
-    cups
-    pciutils
-    systemdLibs
-  ];
+  runtimeDependencies = map lib.getLib (
+    runtimeLibs
+    ++ [
+      pciutils
+    ]
+  );
 
   hardeningDisable = [ "fortify" ];
   NIX_CFLAGS_COMPILE = "-Wno-unused-command-line-argument";
