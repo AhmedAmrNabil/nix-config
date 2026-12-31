@@ -4,6 +4,7 @@
       pkgs,
       self',
       username,
+      lib,
       ...
     }:
     {
@@ -104,6 +105,7 @@
         capSysAdmin = true; # needed for KMS capture on Wayland
         openFirewall = true;
       };
+      systemd.user.services.sunshine.wants = lib.mkForce [ ];
       hardware.uinput.enable = true;
       users.users.${username}.extraGroups = [ "uinput" ];
 
@@ -257,6 +259,15 @@
 
           # gaming
           prismlauncher
+
+          (fetch.overrideAttrs (old: {
+            src = pkgs.fetchFromGitHub {
+              owner = "areofyl";
+              repo = "fetch";
+              rev = "v3.0.0";
+              hash = "sha256-C++blAWwUyGgNe32jXySATX4I/bbkFTXwuBNkWAgZUw=";
+            };
+          }))
         ])
         ++ (with pkgsUnstable; [
           epic-games-launcher

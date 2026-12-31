@@ -57,6 +57,14 @@
         enable = true;
         package = kdePackages.kwallet-pam;
       };
+
+      systemd.user.services.xdg-desktop-portal = {
+        overrideStrategy = "asDropin";
+        unitConfig = {
+          Requisite = [ "plasma-kwin_wayland.service" ];
+          PartOf = [ "plasma-kwin_wayland.service" ];
+        };
+      };
     };
 
   flake.homeModules.kde =
@@ -73,8 +81,11 @@
 
       # fix kde app launcher not showing new applications added by home-manager rebuild
       home.activation = {
-        kde-fix-icons = lib.hm.dag.entryAfter [ "installPackages" ] ''
-          rm -rf ${config.home.homeDirectory}/.cache/ksycoca*
+        kde-fix-icons = lib.hm.dag.entryAfter [ "installPackages" "linkGeneration" ] ''
+          run rm -f "${config.xdg.cacheHome}"/ksycoca*
+          if command -v kbuildsycoca6 >/dev/null 2>&1; then
+            run kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+          fi
         '';
       };
 
