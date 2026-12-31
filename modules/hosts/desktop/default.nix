@@ -127,6 +127,8 @@
       # --------- Packages ------------------
       environment.systemPackages = with pkgs; [
         nano
+        self'.packages.waywallen-display
+        self'.packages.waywallen-with-plugins
       ];
 
       # -------- Extra Configuration -----------------
