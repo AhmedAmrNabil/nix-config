@@ -29,6 +29,7 @@
       networking.firewall.allowedUDPPorts = [ 5353 ];
 
       environment.systemPackages = [
+        self'.packages.waywallen-display
         kdePackages.sddm-kcm
         kdePackages.kdialog
         kdePackages.partitionmanager
