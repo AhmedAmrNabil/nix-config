@@ -72,7 +72,6 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
 
   nativeBuildInputs = [
     lito.configHook
-    lito.buildHook
     lito.installHook
     pkg-config
     cmake
@@ -156,6 +155,13 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
 
   hardeningDisable = [ "fortify" ];
 
+  # Allow bare single-component PATH names (e.g. WAYWALLEN_LAUNCHER=waywallen)
+  # in XDG autostart entries instead of hardcoding /nix/store paths.
+  postPatch = ''
+    substituteInPlace src/system/autostart/desktop.rs \
+      --replace-fail 'if !path.is_absolute()' 'if (!path.is_absolute() && path.components().count() != 1)'
+  '';
+
   postInstall = ''
     mkdir -p "$bridge/lib"
     mv "$out/lib/libwaywallen-bridge.so" "$bridge/lib/"
@@ -167,6 +173,8 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   '';
 
   postFixup = ''
+    wrapProgram "$out/bin/waywallen" \
+      --set-default WAYWALLEN_LAUNCHER waywallen
     wrapProgram "$out/bin/waywallen-web-helper" \
       "''${gappsWrapperArgs[@]}"
   '';
