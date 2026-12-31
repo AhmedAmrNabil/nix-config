@@ -1,0 +1,331 @@
+diff -ruN lito-0.8.23/driver/src/build/plugin.cppm lito-0.8.23-patched/driver/src/build/plugin.cppm
+--- lito-0.8.23/driver/src/build/plugin.cppm	2026-12-29 13:24:53.000000000 +0200
++++ lito-0.8.23-patched/driver/src/build/plugin.cppm	2026-12-31 19:11:43.154462458 +0200
+@@ -248,6 +248,20 @@
+         if (! is_default) {
+             prepared.header_roots.push(llvm_header_root(headers, package.targets[target].id));
+         }
++        if (headers.extra_include_directory.is_some()) {
++            auto extra_default = false;
++            for (const auto& root : *defaults) {
++                if (root.root.as_path() == headers.extra_include_directory->as_path()) {
++                    extra_default = true;
++                    break;
++                }
++            }
++            if (! extra_default) {
++                auto extra_root = llvm_header_root(headers, package.targets[target].id);
++                extra_root.root = headers.extra_include_directory->clone();
++                prepared.header_roots.push(rstd::move(extra_root));
++            }
++        }
+     }
+     return Ok(rstd::move(prepared));
+ }
+diff -ruN lito-0.8.23/driver/src/command/fetch.cpp lito-0.8.23-patched/driver/src/command/fetch.cpp
+--- lito-0.8.23/driver/src/command/fetch.cpp	2026-12-29 13:24:53.000000000 +0200
++++ lito-0.8.23-patched/driver/src/command/fetch.cpp	2026-12-31 19:11:43.158688310 +0200
+@@ -506,15 +506,21 @@
+                 {});
+             auto record = indices.source_bundle_record(pin);
+             if (record.is_err()) {
+-                return Err(CommandError::Message(rstd::format(
+-                    "cannot read Registry package index: {}", record.unwrap_err().message)));
++                auto err = rstd::move(record).unwrap_err();
++                if (err.kind == lito::registry::RegistryIndexErrorKind::OfflineCacheMiss) {
++                    registry_indices.insert(rstd::move(index_key), empty {});
++                } else {
++                    return Err(CommandError::Message(
++                        rstd::format("cannot read Registry package index: {}", err.message)));
++                }
++            } else {
++                auto written = write_bundle_file(index_destination.as_path(), record->as_str());
++                if (written.is_err()) {
++                    return Err(rstd::move(written).unwrap_err());
++                }
++                registry_indices.insert(rstd::move(index_key), empty {});
++                ++entries;
+             }
+-            auto written = write_bundle_file(index_destination.as_path(), record->as_str());
+-            if (written.is_err()) {
+-                return Err(rstd::move(written).unwrap_err());
+-            }
+-            registry_indices.insert(rstd::move(index_key), empty {});
+-            ++entries;
+         }
+ 
+         auto destination = layout.registry_package(pin);
+diff -ruN lito-0.8.23/toolchain/src/clang/sdk.cppm lito-0.8.23-patched/toolchain/src/clang/sdk.cppm
+--- lito-0.8.23/toolchain/src/clang/sdk.cppm	2026-12-29 13:24:53.000000000 +0200
++++ lito-0.8.23-patched/toolchain/src/clang/sdk.cppm	2026-12-31 19:11:43.153900624 +0200
+@@ -65,6 +65,24 @@
+     return Ok(empty {});
+ }
+ 
++auto env_path_override(ref<str> name) -> Option<PathBuf> {
++    auto value = rstd::env::var(name);
++    if (value.is_err() || value->is_empty()) return None();
++    return Some(PathBuf::from(value->as_str()));
++}
++
++auto require_canonical_sdk_directory(ref<rstd::path::Path> path, ref<str> description)
++    -> ToolchainResult<PathBuf> {
++    rstd_try(require_sdk_directory(path, description));
++    auto canonical = rstd::fs::canonicalize(path);
++    if (canonical.is_err()) {
++        return Err(ToolchainError::Io(rstd::format("resolve {}", description),
++                                      PathBuf::from(path),
++                                      rstd::move(canonical).unwrap_err()));
++    }
++    return Ok(rstd::move(canonical).unwrap());
++}
++
+ auto require_contained_sdk_directory(ref<rstd::path::Path> prefix,
+                                      ref<rstd::path::Path> path,
+                                      ref<str> description) -> ToolchainResult<PathBuf> {
+@@ -94,10 +112,11 @@
+ };
+ 
+ struct LlvmHeaders {
+-    PathBuf prefix;
+-    PathBuf llvm_config;
+-    PathBuf include_directory;
+-    String  identity;
++    PathBuf         prefix;
++    PathBuf         llvm_config;
++    PathBuf         include_directory;
++    Option<PathBuf> extra_include_directory {};
++    String          identity;
+ };
+ 
+ struct ClangSdk {
+@@ -140,31 +159,67 @@
+                                       PathBuf::from(prefix),
+                                       rstd::move(canonical_prefix).unwrap_err()));
+     }
+-    auto llvm_config = canonical_prefix->join(config_path);
+-    rstd_try(require_contained_sdk_file(
+-        canonical_prefix->as_path(), llvm_config.as_path(), "llvm-config"_str));
+-    auto include_text = rstd_try(query_llvm_config(llvm_config.as_path(),
+-                                                   "--includedir"_str,
+-                                                   "query LLVM SDK include directory"_str,
+-                                                   environment));
+-    auto include_path = PathBuf::from(include_text.as_str());
+-    if (! include_path.as_path().is_absolute()) {
+-        include_path = canonical_prefix->join(include_path.as_path());
++    auto override_config = env_path_override("LITO_LLVM_CONFIG"_str);
++    auto split_sdk       = override_config.is_some();
++    auto llvm_config     = split_sdk ? rstd::move(override_config).unwrap()
++                                     : canonical_prefix->join(config_path);
++    if (split_sdk) {
++        rstd_try(require_sdk_file(llvm_config.as_path(), "llvm-config"_str));
++    } else {
++        rstd_try(require_contained_sdk_file(
++            canonical_prefix->as_path(), llvm_config.as_path(), "llvm-config"_str));
+     }
+-    auto include_directory = rstd_try(require_contained_sdk_directory(
+-        canonical_prefix->as_path(), include_path.as_path(), "Clang SDK include directory"_str));
++    auto include_override = env_path_override("LITO_LLVM_INCLUDE_DIR"_str);
++    auto include_path     = PathBuf::make();
++    if (include_override.is_some()) {
++        include_path = rstd::move(include_override).unwrap();
++    } else {
++        auto include_text = rstd_try(query_llvm_config(llvm_config.as_path(),
++                                                       "--includedir"_str,
++                                                       "query LLVM SDK include directory"_str,
++                                                       environment));
++        include_path      = PathBuf::from(include_text.as_str());
++        if (! include_path.as_path().is_absolute()) {
++            include_path = canonical_prefix->join(include_path.as_path());
++        }
++    }
++    auto include_directory =
++        split_sdk || env_path_override("LITO_LLVM_INCLUDE_DIR"_str).is_some()
++            ? rstd_try(require_canonical_sdk_directory(include_path.as_path(),
++                                                       "Clang SDK include directory"_str))
++            : rstd_try(require_contained_sdk_directory(canonical_prefix->as_path(),
++                                                       include_path.as_path(),
++                                                       "Clang SDK include directory"_str));
+     auto config_header =
+         include_directory.join(PathBuf::from("llvm/Config/llvm-config.h"_str).as_path());
+-    rstd_try(require_contained_sdk_file(
+-        canonical_prefix->as_path(), config_header.as_path(), "LLVM configuration header"_str));
++    if (split_sdk) {
++        rstd_try(require_sdk_file(config_header.as_path(), "LLVM configuration header"_str));
++    } else {
++        rstd_try(require_contained_sdk_file(
++            canonical_prefix->as_path(), config_header.as_path(), "LLVM configuration header"_str));
++    }
++    auto extra_include_directory = Option<PathBuf> {};
++    if (auto clang_include = env_path_override("LITO_CLANG_INCLUDE_DIR"_str);
++        clang_include.is_some()) {
++        auto canonical_clang_include = rstd_try(require_canonical_sdk_directory(
++            clang_include->as_path(), "Clang headers include directory"_str));
++        if (canonical_clang_include.as_path() != include_directory.as_path()) {
++            extra_include_directory = Some(rstd::move(canonical_clang_include));
++        }
++    }
+     auto identity = rstd::format("llvm-headers-v1\ncompiler={}\ninclude={}",
+                                  compiler.build_identity.as_str(),
+                                  include_directory.as_path());
++    if (extra_include_directory.is_some()) {
++        identity.push_str(
++            rstd::format("\nclang-include={}", extra_include_directory->as_path()).as_str());
++    }
+     return Ok(LlvmHeaders {
+-        .prefix            = rstd::move(canonical_prefix).unwrap(),
+-        .llvm_config       = rstd::move(llvm_config),
+-        .include_directory = rstd::move(include_directory),
+-        .identity          = rstd::move(identity),
++        .prefix                  = rstd::move(canonical_prefix).unwrap(),
++        .llvm_config             = rstd::move(llvm_config),
++        .include_directory       = rstd::move(include_directory),
++        .extra_include_directory = rstd::move(extra_include_directory),
++        .identity                = rstd::move(identity),
+     });
+ }
+ 
+@@ -176,18 +231,41 @@
+     auto headers =
+         rstd_try(inspect_llvm_headers(compiler, prefix, layout.llvm_config.as_path(), environment));
+     const auto& canonical_prefix  = headers.prefix;
+-    auto        cmake_search_path = canonical_prefix.join(layout.cmake.as_path());
++    auto        cmake_override    = env_path_override("LITO_CLANG_CMAKE_DIR"_str);
++    auto        cmake_search_path = cmake_override.is_some()
++                                        ? rstd::move(cmake_override).unwrap()
++                                        : canonical_prefix.join(layout.cmake.as_path());
+     auto        clang_config =
+         cmake_search_path.join(PathBuf::from("clang/ClangConfig.cmake"_str).as_path());
+-    auto clang_cpp = canonical_prefix.join(layout.clang_cpp.as_path());
+-    rstd_try(require_contained_sdk_file(
+-        canonical_prefix.as_path(), clang_config.as_path(), "Clang CMake package"_str));
+-    rstd_try(require_contained_sdk_file(
+-        canonical_prefix.as_path(), clang_cpp.as_path(), "libclang-cpp"_str));
+-    auto plugin_header = headers.include_directory.join(
++    auto clang_cpp_override = env_path_override("LITO_CLANG_CPP_LIB"_str);
++    auto clang_cpp          = clang_cpp_override.is_some()
++                                  ? rstd::move(clang_cpp_override).unwrap()
++                                  : canonical_prefix.join(layout.clang_cpp.as_path());
++    if (env_path_override("LITO_CLANG_CMAKE_DIR"_str).is_some()) {
++        rstd_try(require_sdk_file(clang_config.as_path(), "Clang CMake package"_str));
++    } else {
++        rstd_try(require_contained_sdk_file(
++            canonical_prefix.as_path(), clang_config.as_path(), "Clang CMake package"_str));
++    }
++    if (env_path_override("LITO_CLANG_CPP_LIB"_str).is_some()) {
++        rstd_try(require_sdk_file(clang_cpp.as_path(), "libclang-cpp"_str));
++    } else {
++        rstd_try(require_contained_sdk_file(
++            canonical_prefix.as_path(), clang_cpp.as_path(), "libclang-cpp"_str));
++    }
++    const auto& clang_header_root = headers.extra_include_directory.is_some()
++                                        ? *headers.extra_include_directory
++                                        : headers.include_directory;
++    auto        plugin_header     = clang_header_root.join(
+         PathBuf::from("clang/Frontend/FrontendPluginRegistry.h"_str).as_path());
+-    rstd_try(require_contained_sdk_file(
+-        canonical_prefix.as_path(), plugin_header.as_path(), "Clang frontend plugin header"_str));
++    if (headers.extra_include_directory.is_some() ||
++        env_path_override("LITO_LLVM_CONFIG"_str).is_some()) {
++        rstd_try(require_sdk_file(plugin_header.as_path(), "Clang frontend plugin header"_str));
++    } else {
++        rstd_try(require_contained_sdk_file(canonical_prefix.as_path(),
++                                            plugin_header.as_path(),
++                                            "Clang frontend plugin header"_str));
++    }
+ 
+     auto plugin_link_library = Option<PathBuf> {};
+     if (target.family == TargetFamily::Windows) {
+@@ -249,21 +327,21 @@
+     if (! context.language.is_Cpp()) {
+         return Err(ToolchainError::Message("LLVM headers require a C++ compile context"_Str));
+     }
+-    if (include_directory) {
++    auto append_include = [&](const PathBuf& dir) {
+         auto& includes = context.language.as_Cpp().options.preprocessor.include_directories;
+-        auto  present  = false;
+         for (const auto& include : includes) {
+-            if (include.path.as_path() == sdk.include_directory.as_path()) {
+-                present = true;
+-                break;
+-            }
+-        }
+-        if (! present) {
+-            includes.push(cpp::CppIncludeDirectory {
+-                .path = sdk.include_directory.clone(),
+-                .kind = cpp::CppIncludeDirectoryKind::System,
+-            });
++            if (include.path.as_path() == dir.as_path()) return;
+         }
++        includes.push(cpp::CppIncludeDirectory {
++            .path = dir.clone(),
++            .kind = cpp::CppIncludeDirectoryKind::System,
++        });
++    };
++    if (include_directory) {
++        append_include(sdk.include_directory);
++    }
++    if (sdk.extra_include_directory.is_some()) {
++        append_include(*sdk.extra_include_directory);
+     }
+     auto identity_present = false;
+     for (const auto& identity : context.external_identities) {
+diff -ruN lito-0.8.23/toolchain/src/clang/toolchain.cpp lito-0.8.23-patched/toolchain/src/clang/toolchain.cpp
+--- lito-0.8.23/toolchain/src/clang/toolchain.cpp	2026-12-29 13:24:53.000000000 +0200
++++ lito-0.8.23-patched/toolchain/src/clang/toolchain.cpp	2026-12-31 19:11:43.156790474 +0200
+@@ -852,8 +852,14 @@
+     }
+     auto library_stdlib_option =
+         toolchain::clang_options::standard_library(options.abi.standard_library, target);
+-    auto binary_path_text = rstd_try(query_standard_library_file(
+-        library_name, library_stdlib_option, target.triple.as_str(), options));
++    auto binary_path_text = String::make();
++    if (auto env_lib = rstd::env::var("LITO_STDLIB_LIBRARY"_str);
++        env_lib.is_ok() && ! env_lib->is_empty()) {
++        binary_path_text = rstd::move(env_lib).unwrap();
++    } else {
++        binary_path_text = rstd_try(query_standard_library_file(
++            library_name, library_stdlib_option, target.triple.as_str(), options));
++    }
+     if (target.is_msvc()) {
+         auto probe_command = Vec<String>::make();
+         pushed             = toolchain::command::push_path(probe_command, compiler_.as_path());
+@@ -1050,6 +1056,14 @@
+         return Err(rstd::move(error));
+     }
+ 
++    // Allow split-store distributions (e.g. Nix) to provide the manifest path explicitly.
++    if (auto env_manifest = rstd::env::var("LITO_STDLIB_MODULES_JSON"_str);
++        env_manifest.is_ok() && ! env_manifest->is_empty()) {
++        auto resolved = library.clone();
++        resolved.module_manifest.paths.push(PathBuf::from(env_manifest->as_str()));
++        return read_standard_library_module_catalog(resolved);
++    }
++
+     // Some GCC layouts install the manifest outside the directory of the selected library.
+     auto manifest_path = rstd_try(query_standard_library_file(
+         standard_library_manifest_name(library.family),
+diff -ruN lito-0.8.23/tools/src/cargo/executor.cppm lito-0.8.23-patched/tools/src/cargo/executor.cppm
+--- lito-0.8.23/tools/src/cargo/executor.cppm	2026-12-29 13:24:53.000000000 +0200
++++ lito-0.8.23-patched/tools/src/cargo/executor.cppm	2026-12-31 19:11:43.158025148 +0200
+@@ -137,6 +137,20 @@
+     if (source_config.is_none()) return Ok(empty {});
+     arguments.push("--config"_Str);
+     arguments.push(rstd_try(cargo_path_text(source_config->as_path(), "Cargo source config"_str)));
++    // Cargo resolves relative paths in `--config <dir>/config.toml` relative to
++    // `dirname(<dir>)` (expecting `.cargo/config.toml`). Override the vendored
++    // directory explicitly to `<dir>/vendor` so source bundles work directly.
++    if (auto parent = source_config->as_path().parent(); parent.is_some()) {
++        auto vendor = PathBuf::from(*parent).join(PathBuf::from("vendor"_str).as_path());
++        if (auto exists = rstd::fs::exists(vendor.as_path()); exists.is_ok() && *exists) {
++            auto vendor_text =
++                rstd_try(cargo_path_text(vendor.as_path(), "Cargo vendor directory"_str));
++            arguments.push("--config"_Str);
++            arguments.push(rstd::format(
++                "source.vendored-sources.directory={}",
++                cargo_profile_string(vendor_text.as_str()).as_str()));
++        }
++    }
+     return Ok(empty {});
+ }
+ 

@@ -2,7 +2,8 @@
   lib,
   stdenv,
   stdenvNoCC,
-  runCommand,
+  makeSetupHook,
+  writableTmpDirAsHomeHook,
   fetchFromGitHub,
   fetchzip,
   cmake,
@@ -75,6 +76,10 @@ llvmPackages_22.libcxxStdenv.mkDerivation (finalAttrs: {
     hash = "sha256-tN1Lfohg/KZkBmC2uo8Y7X89Zqqeuzoj49Jl5ygAb8s=";
   };
 
+  patches = [
+    ./nix-support.patch
+  ];
+
   nativeBuildInputs = [
     cmake
     ninja
@@ -105,61 +110,46 @@ llvmPackages_22.libcxxStdenv.mkDerivation (finalAttrs: {
   doCheck = false;
 
   passthru = {
-    # Lito validates that Clang plugin SDK artifacts (llvm-config, headers,
-    # ClangConfig.cmake, libclang-cpp) canonicalize inside the compiler's prefix,
-    # and expects Clang to locate libstdc++.modules.json and <strstream>.
-    llvmSdk = runCommand "lito-llvm-sdk-${llvmPackages_22.clang.version}" { } ''
-      mkdir -p "$out/bin" "$out/include" "$out/lib/cmake"
+    configHook = makeSetupHook {
+      name = "lito-config-hook";
+      propagatedBuildInputs = [
+        finalAttrs.finalPackage
+        writableTmpDirAsHomeHook
+        git
+        llvmPackages_22.lld
+        llvmPackages_22.llvm
+      ];
+      substitutions = {
+        clang = "${llvmPackages_22.clang}/bin/clang";
+        clangxx = "${llvmPackages_22.clang}/bin/clang++";
+        clangUnwrapped = "${llvmPackages_22.clang-unwrapped}";
+        llvmAr = "${llvmPackages_22.llvm}/bin/llvm-ar";
+        ldLld = "${llvmPackages_22.lld}/bin/ld.lld";
+        llvmConfig = "${llvmPackages_22.llvm.dev}/bin/llvm-config";
+        llvmIncludeDir = "${llvmPackages_22.llvm.dev}/include";
+        clangIncludeDir = "${llvmPackages_22.libclang.dev}/include";
+        clangCmakeDir = "${llvmPackages_22.libclang.dev}/lib/cmake";
+        clangCppLib = "${llvmPackages_22.libclang.lib}/lib/libclang-cpp.so";
+        libclangLib = "${llvmPackages_22.libclang.lib}/lib";
+        gcc = "${stdenv.cc.cc}";
+        gccLib = "${stdenv.cc.cc.lib}";
+        gccVersion = stdenv.cc.cc.version;
+      };
+    } ./lito-config-hook.sh;
 
-      cat > "$out/bin/clang" <<'EOF'
-      #!${llvmPackages_22.stdenv.shell}
-      exec ${llvmPackages_22.clang}/bin/clang "$@"
-      EOF
-      cat > "$out/bin/clang++" <<'EOF'
-      #!${llvmPackages_22.stdenv.shell}
-      exec ${llvmPackages_22.clang}/bin/clang++ \
-        -B${stdenv.cc.cc}/lib \
-        -B${stdenv.cc.cc.lib}/lib \
-        -isystem ${stdenv.cc.cc}/include/c++/${stdenv.cc.cc.version}/backward \
-        "$@"
-      EOF
-      cat > "$out/bin/llvm-config" <<EOF
-      #!${llvmPackages_22.stdenv.shell}
-      result=\$(${llvmPackages_22.llvm.dev}/bin/llvm-config "\$@") || exit \$?
-      printf '%s\n' "\$result" | sed "s|${llvmPackages_22.llvm.dev}/include|$out/include|g"
-      EOF
-      cat > "$out/bin/clang-scan-deps" <<'EOF'
-      #!${llvmPackages_22.stdenv.shell}
-      exec ${llvmPackages_22.clang-unwrapped}/bin/clang-scan-deps "$@"
-      EOF
-      cat > "$out/bin/clang-format" <<'EOF'
-      #!${llvmPackages_22.stdenv.shell}
-      exec ${llvmPackages_22.clang-unwrapped}/bin/clang-format "$@"
-      EOF
-      cat > "$out/bin/llvm-ar" <<'EOF'
-      #!${llvmPackages_22.stdenv.shell}
-      exec ${llvmPackages_22.llvm}/bin/llvm-ar "$@"
-      EOF
-      cat > "$out/bin/llvm-strip" <<'EOF'
-      #!${llvmPackages_22.stdenv.shell}
-      exec ${llvmPackages_22.llvm}/bin/llvm-strip "$@"
-      EOF
-      cat > "$out/bin/llvm-objcopy" <<'EOF'
-      #!${llvmPackages_22.stdenv.shell}
-      exec ${llvmPackages_22.llvm}/bin/llvm-objcopy "$@"
-      EOF
-      cat > "$out/bin/ld.lld" <<'EOF'
-      #!${llvmPackages_22.stdenv.shell}
-      exec ${llvmPackages_22.lld}/bin/ld.lld "$@"
-      EOF
-      chmod +x "$out/bin/"*
+    buildHook = makeSetupHook {
+      name = "lito-build-hook";
+      propagatedBuildInputs = [
+        finalAttrs.finalPackage.configHook
+      ];
+    } ./lito-build-hook.sh;
 
-      cp -r --no-preserve=mode ${llvmPackages_22.llvm.dev}/include/* "$out/include/"
-      cp -r --no-preserve=mode ${llvmPackages_22.libclang.dev}/include/* "$out/include/"
-      cp -r --no-preserve=mode ${llvmPackages_22.llvm.dev}/lib/cmake/llvm "$out/lib/cmake/"
-      cp -r --no-preserve=mode ${llvmPackages_22.libclang.dev}/lib/cmake/clang "$out/lib/cmake/"
-      cp -a ${llvmPackages_22.libclang.lib}/lib/libclang-cpp.so* "$out/lib/"
-    '';
+    installHook = makeSetupHook {
+      name = "lito-install-hook";
+      propagatedBuildInputs = [
+        finalAttrs.finalPackage.configHook
+      ];
+    } ./lito-install-hook.sh;
 
     fetchDeps =
       {
@@ -192,6 +182,7 @@ llvmPackages_22.libcxxStdenv.mkDerivation (finalAttrs: {
 
           nativeBuildInputs = [
             finalAttrs.finalPackage
+            writableTmpDirAsHomeHook
             llvmPackages_22.clang-unwrapped
             git
             curl
@@ -219,31 +210,16 @@ llvmPackages_22.libcxxStdenv.mkDerivation (finalAttrs: {
           buildPhase = ''
             runHook preBuild
 
-            export HOME="$TMPDIR/home"
-            export XDG_DATA_HOME="$TMPDIR/xdg-data"
-            export XDG_CACHE_HOME="$TMPDIR/xdg-cache"
-            export CARGO_HOME="$TMPDIR/cargo-home"
+            export XDG_DATA_HOME="$HOME/.local/share"
+            export XDG_CACHE_HOME="$HOME/.cache"
+            export CARGO_HOME="$HOME/.cargo"
             export SSL_CERT_FILE="${cacert}/etc/ssl/certs/ca-bundle.crt"
             export GIT_SSL_CAINFO="$SSL_CERT_FILE"
-            mkdir -p "$HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$CARGO_HOME"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$CARGO_HOME"
 
             ${preFetch}
 
-            if [ -f lito.lock ]; then
-              cp lito.lock "$TMPDIR/lito.lock.orig"
-            fi
-
-            # Note: `lito fetch --locked --output` currently fails in lito 0.8.23 because
-            # `--locked` skips populating the HTTP registry index cache that `write_source_bundle`
-            # expects. Running without `--locked` still honors all pinned versions in `lito.lock`,
-            # and we assert below that `lito.lock` was not modified.
-            lito fetch --no-config --output "$TMPDIR/source-bundle" ${lib.escapeShellArgs fetchFlags}
-
-            if [ -f "$TMPDIR/lito.lock.orig" ] && ! cmp -s "$TMPDIR/lito.lock.orig" lito.lock; then
-              echo "error: lito fetch modified lito.lock" >&2
-              diff -u "$TMPDIR/lito.lock.orig" lito.lock >&2 || true
-              exit 1
-            fi
+            lito fetch --no-config --locked --output "$TMPDIR/source-bundle" ${lib.escapeShellArgs fetchFlags}
 
             # Remove live registry index snapshots (which include volatile ETags and future
             # upstream releases). Offline `--frozen` builds resolve strictly from `lito.lock`
