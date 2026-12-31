@@ -239,7 +239,8 @@ llvmPkgs.stdenv.mkDerivation (finalAttrs: {
     withPlugins =
       plugins:
       symlinkJoin {
-        name = "${finalAttrs.pname}-with-plugins-${finalAttrs.version}";
+        pname = "${finalAttrs.pname}-with-plugins";
+        inherit (finalAttrs) version;
         paths = [ finalAttrs.finalPackage ];
         nativeBuildInputs = [ makeWrapper ];
         postBuild = ''
