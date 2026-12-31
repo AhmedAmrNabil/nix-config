@@ -19,12 +19,10 @@ litoBuildPhase() {
         --frozen \
         --use-env-flags \
         --profile "${litoProfile:-release}" \
-        -c "toolchain.cc='${LITO_CC}'" \
-        -c "toolchain.cxx='${LITO_CXX}'" \
-        -c "toolchain.ar='${LITO_AR}'" \
-        -c "toolchain.ld='${LITO_LD}'" \
         -j "$NIX_BUILD_CORES" \
         "${flags[@]}"
+
+    _LITO_BUILD_DONE=1
 
     runHook postBuild
 }

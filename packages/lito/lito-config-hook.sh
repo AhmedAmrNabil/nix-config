@@ -27,22 +27,16 @@ litoConfigHook() {
     export CARGO_HOME="$HOME/.cargo"
     mkdir -p "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$CARGO_HOME"
 
-    export LITO_CC="${LITO_CC:-@clang@}"
-    export LITO_CXX="${LITO_CXX:-@clangxx@}"
-    export LITO_AR="${LITO_AR:-@llvmAr@}"
-    export LITO_LD="${LITO_LD:-@ldLld@}"
     export LITO_ALLOWED_ROOTS="${LITO_ALLOWED_ROOTS:-/nix/store}"
     export LITO_LLVM_CONFIG="@llvmConfig@"
-    export LITO_LLVM_INCLUDE_DIR="@llvmIncludeDir@"
     export LITO_CLANG_INCLUDE_DIR="@clangIncludeDir@"
     export LITO_CLANG_CMAKE_DIR="@clangCmakeDir@"
     export LITO_CLANG_CPP_LIB="@clangCppLib@"
-    export LIBCLANG_PATH="@libclangLib@"
     export LITO_STDLIB_MODULES_JSON="@gcc@/lib/libstdc++.modules.json"
     export LITO_STDLIB_LIBRARY="@gccLib@/lib/libstdc++.so"
 
     addToSearchPath LITO_HOST_LD_LIBRARY_PATH "@gccLib@/lib"
-    addToSearchPath LITO_HOST_LD_LIBRARY_PATH "@libclangLib@"
+    addToSearchPath LITO_HOST_LD_LIBRARY_PATH "$(dirname "@clangCppLib@")"
 
     NIX_CFLAGS_COMPILE="${NIX_CFLAGS_COMPILE:+$NIX_CFLAGS_COMPILE }-isystem @gcc@/include/c++/@gccVersion@/backward"
     export NIX_CFLAGS_COMPILE

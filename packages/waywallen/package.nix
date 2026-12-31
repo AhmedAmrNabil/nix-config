@@ -28,6 +28,9 @@
   icu,
   openssl,
   libjxl,
+  lua5_5,
+  sqlite,
+  zstd,
   vulkan-loader,
   vulkan-headers,
   libGL,
@@ -98,6 +101,9 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
     icu
     openssl
     libjxl
+    lua5_5
+    sqlite
+    zstd
     vulkan-loader
     vulkan-headers
     libGL
@@ -114,11 +120,12 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   ];
 
   dontWrapGApps = true;
+  dontBuild = true;
 
-  litoFlags = [
-    "-c"
-    "packages.luato.features=['vendored']"
-  ];
+  env = {
+    LIBSQLITE3_SYS_USE_PKG_CONFIG = 1;
+    ZSTD_SYS_USE_PKG_CONFIG = 1;
+  };
 
   # lito's release profile defaults to strip = none; strip unneeded local symbols
   # in fixupPhase while preserving dynamic symbols needed by dlopen / bridge links.
