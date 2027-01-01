@@ -17,13 +17,16 @@
         oldDependency = pkg;
         newDependency = patch pkg file;
       };
-    in
-    {
-      system.replaceDependencies.replacements = [
+
+      replacements = [
         (swap pkgs.freetype "freetype2/0004-clearstem-stem-darkening-and-gamma.patch")
         (swap pkgs.cairo "cairo/0001-clearstem-polarity-linear-glyph-gamma.patch")
         (swap pkgs.gtk4 "gtk4/0001-clearstem-gsk-polarity-text-gamma.patch")
       ];
+    in
+    {
+      system.replaceDependencies.replacements = replacements;
+      system.extraDependencies = map (r: r.newDependency) replacements;
 
       environment.sessionVariables = {
         CLEARSTEM_MODE = "coretext";
