@@ -1,6 +1,7 @@
 {
   lib,
   fetchFromGitHub,
+  nix-update-script,
   lito,
   waywallen,
   llvmPackages_22,
@@ -37,11 +38,7 @@
   libxrandr,
   libxrender,
   libxscrnsaver,
-  libxi,
-  libxtst,
-  libxshmfence,
   alsa-lib,
-  at-spi2-atk,
   at-spi2-core,
   cairo,
   cups,
@@ -79,9 +76,6 @@ let
     libxrandr
     libxrender
     libxscrnsaver
-    libxi
-    libxtst
-    libxshmfence
     alsa-lib
     gtk3
     nss
@@ -126,7 +120,6 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
     harfbuzz
     fontconfig
     expat
-    at-spi2-atk
     at-spi2-core
     cairo
     glib
@@ -150,10 +143,7 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
 
   # Also add runtimeDependencies to appendRunpaths so dlopen() calls inside
   # libcef.so (e.g. ANGLE loading libEGL.so.1) find them.
-  appendRunpaths = [
-    "$ORIGIN"
-  ]
-  ++ map (p: "${p}/lib") finalAttrs.runtimeDependencies;
+  appendRunpaths = map (p: "${p}/lib") finalAttrs.runtimeDependencies;
 
   runtimeDependencies = map lib.getLib (
     runtimeLibs
@@ -170,6 +160,8 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   '';
 
   doCheck = false;
+
+  passthru.updateScript = nix-update-script { };
 
   meta = with lib; {
     description = "Open-source Wallpaper Engine scene and web plugin for Waywallen";

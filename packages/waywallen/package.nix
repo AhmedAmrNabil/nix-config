@@ -2,6 +2,7 @@
   lib,
   symlinkJoin,
   fetchFromGitHub,
+  nix-update-script,
   lito,
   llvmPackages_22,
   pkg-config,
@@ -147,6 +148,8 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   doCheck = false;
 
   passthru = {
+    updateScript = nix-update-script { };
+
     bridge = llvmPackages_22.stdenv.mkDerivation {
       pname = "${finalAttrs.pname}-bridge";
       inherit (finalAttrs) version src litoDeps;

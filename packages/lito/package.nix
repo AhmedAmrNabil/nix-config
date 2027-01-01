@@ -5,6 +5,7 @@
   makeSetupHook,
   writableTmpDirAsHomeHook,
   fetchFromGitHub,
+  nix-update-script,
   cmake,
   ninja,
   pkg-config,
@@ -99,6 +100,8 @@ llvmPackages_22.libcxxStdenv.mkDerivation (finalAttrs: {
   doCheck = false;
 
   passthru = {
+    updateScript = nix-update-script { };
+
     configHook = makeSetupHook {
       name = "lito-config-hook";
       propagatedBuildInputs = [

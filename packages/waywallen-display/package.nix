@@ -2,6 +2,7 @@
   lib,
   stdenv,
   fetchFromGitHub,
+  nix-update-script,
   cmake,
   ninja,
   pkg-config,
@@ -66,6 +67,8 @@ stdenv.mkDerivation (finalAttrs: {
       fi
     done
   '';
+
+  passthru.updateScript = nix-update-script { };
 
   meta = with lib; {
     description = "Desktop display integration and KDE Plasma 6 wallpaper plugin for waywallen";
