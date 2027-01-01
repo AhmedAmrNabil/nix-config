@@ -4,6 +4,9 @@
 set -euo pipefail
 
 sources=$(dirname -- "$0")/sources.json
+if [[ ! -w $(dirname -- "$sources") && -f "$PWD/packages/discord-phoenix/sources.json" ]]; then
+  sources="$PWD/packages/discord-phoenix/sources.json"
+fi
 work=$(mktemp -d "${sources}.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 

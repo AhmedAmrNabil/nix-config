@@ -40,18 +40,26 @@
       );
 
       autoPackages = lib.filterAttrs (_: v: lib.isDerivation v) (
-        lib.removeAttrs (lib.packagesFromDirectoryRecursive {
-          inherit (pkgs) callPackage newScope;
-          directory = ../packages;
-        }) [ "kdeconnect-kde" ]
+        lib.removeAttrs
+          (lib.packagesFromDirectoryRecursive {
+            inherit (pkgs) callPackage newScope;
+            directory = ../packages;
+          })
+          [
+            "kdeconnect-kde"
+            "a52sxq-kernel"
+          ]
       );
+      kdeconnect-kde = pkgs.kdePackages.callPackage ../packages/kdeconnect-kde/package.nix { };
+      customPackages = autoPackages // {
+        inherit kdeconnect-kde;
+      };
     in
     {
       packages =
         allA52sKernelPackages
-        // autoPackages
+        // customPackages
         // {
-          kdeconnect-kde = pkgs.kdePackages.callPackage ../packages/kdeconnect-kde/package.nix { };
           openrgb-with-all-plugins = pkgs.openrgb.withPlugins [
             pkgs.openrgb-plugin-effects
             pkgs.openrgb-plugin-hardwaresync
@@ -60,6 +68,18 @@
           waywallen-with-plugins = autoPackages.waywallen.withPlugins [
             autoPackages.open-wallpaper-engine
           ];
+          update-pkgs = pkgs.writeShellApplication {
+            name = "update-pkgs";
+            runtimeInputs = [ pkgs.nix-update ];
+            text = ''
+              for pkg in ${
+                lib.escapeShellArgs (builtins.attrNames (lib.filterAttrs (_: v: v ? updateScript) customPackages))
+              }; do
+                echo "==> Updating $pkg"
+                nix-update --flake --use-update-script "$pkg" "$@" || echo "FAILED: $pkg"
+              done
+            '';
+          };
         };
     };
 }

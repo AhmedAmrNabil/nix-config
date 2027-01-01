@@ -30,16 +30,16 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "mystify";
-  version = "0.9.10";
+  version = "0.10.3";
 
   src = fetchFromGitHub {
     owner = "Angelydapeely56";
     repo = "Mystify";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-Wulwus2ro86vuSR64aL4OYEqIETGwc0eKoMNOWRJp/c=";
+    hash = "sha256-EPZzbld+pSZCNQRFGLG6yMLBAmQrutU4clnJbtLbmIE=";
   };
 
-  cargoHash = "sha256-FfpvglcHuI65U50vzE+AwKVAtkPeq/ATUK6yY1ry8eM=";
+  cargoHash = "sha256-+D5eWqQAjwlOBok94wRSI43nEDFja0NWL0Oi9Ne5cIE=";
 
   strictDeps = true;
   __structuredAttrs = true;

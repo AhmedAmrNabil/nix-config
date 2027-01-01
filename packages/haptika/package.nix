@@ -18,6 +18,7 @@
   desktop-file-utils,
   appstream,
   dbus,
+  nix-update-script,
   withPipewire ? true,
 }:
 
@@ -74,6 +75,8 @@ stdenv.mkDerivation (finalAttrs: {
     appstream
     dbus
   ];
+
+  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Linux gamepad tester built with GTK 4, Libadwaita, and SDL3";
