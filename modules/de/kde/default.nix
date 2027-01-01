@@ -93,6 +93,12 @@
       # see: https://github.com/NixOS/nixpkgs/issues/363068#issuecomment-5209282821
       xdg.dataFile."plasma/desktoptheme/default/translucent/colors".text = "";
 
+      # use Vulkan RHI backend for plasmashell (recommended for waywallen-display on NVIDIA)
+      xdg.configFile."systemd/user/plasma-plasmashell.service.d/override.conf".text = ''
+        [Service]
+        Environment=QSG_RHI_BACKEND=vulkan
+      '';
+
       programs.plasma = {
         enable = true;
         configFile = {
