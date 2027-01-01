@@ -162,6 +162,7 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
         lito.buildHook
         lito.installHook
         pkg-config
+        autoPatchelfHook
       ];
 
       buildInputs = [
