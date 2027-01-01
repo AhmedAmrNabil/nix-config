@@ -9,7 +9,10 @@ litoInstallPhase() {
 
     if [ -n "${_LITO_BUILD_DONE:-}" ]; then
         local flags=()
-        concatTo flags litoInstallFlags
+        if [ -n "${LITO_SOURCE_BUNDLE:-}" ]; then
+            flags+=(--source-bundle "$LITO_SOURCE_BUNDLE")
+        fi
+        concatTo flags litoFlags litoInstallFlags
 
         LD_LIBRARY_PATH="${LITO_HOST_LD_LIBRARY_PATH:-}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
             lito install \

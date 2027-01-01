@@ -110,12 +110,12 @@ llvmPackages_22.libcxxStdenv.mkDerivation (finalAttrs: {
       ];
       substitutions = {
         clangUnwrapped = "${llvmPackages_22.clang-unwrapped}";
-        llvmConfig = "${llvmPackages_22.llvm.dev}/bin/llvm-config";
-        clangIncludeDir = "${llvmPackages_22.libclang.dev}/include";
-        clangCmakeDir = "${llvmPackages_22.libclang.dev}/lib/cmake";
-        clangCppLib = "${llvmPackages_22.libclang.lib}/lib/libclang-cpp.so";
+        llvmConfig = lib.getExe' (lib.getDev llvmPackages_22.llvm) "llvm-config";
+        clangIncludeDir = "${lib.getDev llvmPackages_22.libclang}/include";
+        clangCmakeDir = "${lib.getDev llvmPackages_22.libclang}/lib/cmake";
+        clangCppLib = "${lib.getLib llvmPackages_22.libclang}/lib/libclang-cpp.so";
         gcc = "${stdenv.cc.cc}";
-        gccLib = "${stdenv.cc.cc.lib}";
+        gccLib = "${lib.getLib stdenv.cc.cc}";
         gccVersion = stdenv.cc.cc.version;
       };
     } ./lito-config-hook.sh;

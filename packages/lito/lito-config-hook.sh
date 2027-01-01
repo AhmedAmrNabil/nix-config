@@ -14,7 +14,7 @@ _litoAddHostLibDir() {
     fi
 }
 
-addEnvHooks "$hostOffset" _litoAddHostLibDir
+addEnvHooks "$targetOffset" _litoAddHostLibDir
 
 litoConfigHook() {
     if [ -n "${_LITO_CONFIG_DONE:-}" ]; then

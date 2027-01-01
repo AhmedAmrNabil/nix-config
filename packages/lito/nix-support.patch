@@ -1,3 +1,25 @@
+diff -ruN lito-0.8.23/cli/src/cli.cpp lito-0.8.23-patched/cli/src/cli.cpp
+--- lito-0.8.23/cli/src/cli.cpp	2026-12-29 13:24:53.000000000 +0200
++++ lito-0.8.23-patched/cli/src/cli.cpp	2027-01-01 01:23:47.453976803 +0200
+@@ -841,7 +841,6 @@
+                                         .help("Install a completed build without building"_str));
+     auto source_acquisition = add_source_acquisition_args(command);
+     auto execution          = add_build_execution_args(command);
+-    command.conflicts(no_build, source_acquisition.source_bundle);
+     command.conflicts(source, no_build);
+     command.conflicts(source, source_acquisition.locked);
+     command.conflicts(source, source_acquisition.frozen);
+diff -ruN lito-0.8.23/driver/src/build/mod.cpp lito-0.8.23-patched/driver/src/build/mod.cpp
+--- lito-0.8.23/driver/src/build/mod.cpp	2026-12-29 13:24:53.000000000 +0200
++++ lito-0.8.23-patched/driver/src/build/mod.cpp	2027-01-01 01:23:47.503974576 +0200
+@@ -2502,7 +2502,6 @@
+     -> ProjectResult<lito::package::ResolvedPackageSelection> {
+     auto sources    = build.sources.clone();
+     sources.network = lito::source::NetworkPolicy::Offline;
+-    sources.source_bundles.clear();
+     return resolve_existing_project_selection(
+         build.selection,
+         build.purpose,
 diff -ruN lito-0.8.23/driver/src/build/plugin.cppm lito-0.8.23-patched/driver/src/build/plugin.cppm
 --- lito-0.8.23/driver/src/build/plugin.cppm	2026-12-29 13:24:53.000000000 +0200
 +++ lito-0.8.23-patched/driver/src/build/plugin.cppm	2026-12-31 19:11:43.154462458 +0200
@@ -55,6 +77,29 @@ diff -ruN lito-0.8.23/driver/src/command/fetch.cpp lito-0.8.23-patched/driver/sr
          }
  
          auto destination = layout.registry_package(pin);
+diff -ruN lito-0.8.23/driver/src/source/manager.cpp lito-0.8.23-patched/driver/src/source/manager.cpp
+--- lito-0.8.23/driver/src/source/manager.cpp	2026-12-29 13:24:53.000000000 +0200
++++ lito-0.8.23-patched/driver/src/source/manager.cpp	2027-01-01 01:33:04.200595889 +0200
+@@ -237,6 +237,19 @@
+                                    PathBuf::from(located->as_path()),
+                                    rstd::move(canonical).unwrap_err()));
+     }
++    // install --no-build has no tool resolver; resolve git from PATH via ToolResolver.
++    if (resolver_ == nullptr && git_.is_none()) {
++        auto fallback = lito::tools::ToolResolver(*environment_);
++        auto resolved = fallback.require(
++            lito::tools::Tool::Git,
++            lito::tools::external_source_tool_requirement(
++                lito::tools::HostToolCapability::GitCheckout,
++                owner.is_empty() ? "Git"_str : owner,
++                source.is_empty() ? url : source));
++        if (resolved.is_ok()) {
++            git_ = Some(rstd::move(resolved).unwrap().executable);
++        }
++    }
+     auto git = rstd_try(
+         git_client(source.is_empty() ? url : source, owner.is_empty() ? "Git"_str : owner));
+     auto current = rstd_try(
 diff -ruN lito-0.8.23/toolchain/src/clang/sdk.cppm lito-0.8.23-patched/toolchain/src/clang/sdk.cppm
 --- lito-0.8.23/toolchain/src/clang/sdk.cppm	2026-12-29 13:24:53.000000000 +0200
 +++ lito-0.8.23-patched/toolchain/src/clang/sdk.cppm	2026-12-31 19:11:43.153900624 +0200

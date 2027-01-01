@@ -133,7 +133,12 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
     pango
   ];
 
+  # owe-waywallen-plugin is an install-only package (only [runtime-dependencies],
+  # no [lib]/[[bin]] target), so `lito build -p owe-waywallen-plugin` has no
+  # production target and it must be built directly via `lito install`.
   dontBuild = true;
+  strictDeps = true;
+  __structuredAttrs = true;
 
   litoFlags = [
     "-p"
@@ -158,7 +163,7 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   );
 
   hardeningDisable = [ "fortify" ];
-  NIX_CFLAGS_COMPILE = "-Wno-unused-command-line-argument";
+  env.NIX_CFLAGS_COMPILE = "-Wno-unused-command-line-argument";
 
   preFixup = ''
     addAutoPatchelfSearchPath "$out/bin/weweb"

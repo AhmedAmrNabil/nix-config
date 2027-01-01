@@ -16,7 +16,6 @@
   autoPatchelfHook,
   libpulseaudio,
   wayland,
-  wayland-protocols,
   wayland-scanner,
   ffmpeg-headless,
   libgbm,
@@ -39,7 +38,6 @@
   libx11,
   libxext,
   libxrender,
-  libxi,
   webkitgtk_6_0,
   gtk4,
   glib-networking,
@@ -61,7 +59,6 @@ let
     libx11
     libxext
     libxrender
-    libxi
     ffmpeg-headless
     webkitgtk_6_0
     gtk4
@@ -70,13 +67,6 @@ in
 llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   pname = "waywallen";
   version = "0.7.2";
-
-  outputs = [
-    "out"
-    "bridge"
-  ];
-  outputDev = "bridge";
-  propagatedBuildOutputs = [ ];
 
   src = fetchFromGitHub {
     owner = "waywallen";
@@ -93,6 +83,7 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
 
   nativeBuildInputs = [
     lito.configHook
+    lito.buildHook
     lito.installHook
     pkg-config
     cmake
@@ -108,7 +99,6 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   ];
 
   buildInputs = runtimeLibs ++ [
-    wayland-protocols
     fontconfig
     freetype
     harfbuzz
@@ -125,7 +115,8 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   ];
 
   dontWrapGApps = true;
-  dontBuild = true;
+  strictDeps = true;
+  __structuredAttrs = true;
 
   env = {
     LIBSQLITE3_SYS_USE_PKG_CONFIG = 1;
@@ -135,10 +126,6 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
   # lito's release profile defaults to strip = none; strip unneeded local symbols
   # in fixupPhase while preserving dynamic symbols needed by dlopen / bridge links.
   stripDebugFlags = [ "--strip-unneeded" ];
-
-  appendRunpaths = [
-    "${placeholder "bridge"}/lib"
-  ];
 
   runtimeDependencies = map lib.getLib runtimeLibs;
 
@@ -151,26 +138,45 @@ llvmPackages_22.stdenv.mkDerivation (finalAttrs: {
       --replace-fail 'if !path.is_absolute()' 'if (!path.is_absolute() && path.components().count() != 1)'
   '';
 
-  postInstall = ''
-    mkdir -p "$bridge/lib"
-    mv "$out/lib/libwaywallen-bridge.so" "$bridge/lib/"
-    rm -f "$out/bin/waywallen-i18n"
-  '';
-
-  preFixup = ''
-    addAutoPatchelfSearchPath "$bridge/lib"
-  '';
-
   postFixup = ''
     wrapProgram "$out/bin/waywallen" \
       --set-default WAYWALLEN_LAUNCHER waywallen
-    wrapProgram "$out/bin/waywallen-web-helper" \
-      "''${gappsWrapperArgs[@]}"
+    wrapGApp "$out/bin/waywallen-web-helper"
   '';
 
   doCheck = false;
 
   passthru = {
+    bridge = llvmPackages_22.stdenv.mkDerivation {
+      pname = "${finalAttrs.pname}-bridge";
+      inherit (finalAttrs) version src litoDeps;
+
+      strictDeps = true;
+      __structuredAttrs = true;
+
+      nativeBuildInputs = [
+        lito.configHook
+        lito.buildHook
+        lito.installHook
+        pkg-config
+      ];
+
+      buildInputs = [
+        libgbm
+        libGL
+        vulkan-headers
+      ];
+
+      litoFlags = [
+        "-p"
+        "waywallen-bridge"
+      ];
+
+      meta = finalAttrs.meta // {
+        description = "C bridge library for Waywallen renderer subprocesses";
+      };
+    };
+
     withPlugins =
       plugins:
       symlinkJoin {
