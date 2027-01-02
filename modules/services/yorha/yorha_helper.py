@@ -534,12 +534,13 @@ def run_dialog_watched(
     client_sock: socket.socket | None,
     timeout: float,
     min_accept_seconds: float = 0.0,
+    stdin_data: str | None = None,
 ) -> DialogResult:
     """Run a GUI dialog subprocess and kill it immediately if the HTTP client disconnects."""
     try:
         proc = subprocess.Popen(
             cmd,
-            stdin=subprocess.DEVNULL,
+            stdin=subprocess.PIPE if stdin_data is not None else subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -548,6 +549,22 @@ def run_dialog_watched(
         return DialogResult(ok=False, missing_backend=True)
     except OSError:
         return DialogResult(ok=False)
+
+    if stdin_data is not None and proc.stdin is not None:
+        pipe = proc.stdin
+
+        def _feed() -> None:
+            try:
+                pipe.write(stdin_data)
+            except OSError:
+                pass
+            finally:
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
+
+        threading.Thread(target=_feed, daemon=True).start()
 
     started = time.monotonic()
     deadline = started + timeout
@@ -708,13 +725,41 @@ def dialog_pick_file(
 def dialog_pick_app(
     title: str,
     browse_label: str,
-    installed_apps: list[tuple[str, str]],
+    installed_apps: list[tuple[str, str, str]],
     client_sock: socket.socket | None,
     timeout: float = 180.0,
 ) -> DialogResult:
+    if shutil.which("rofi"):
+        rofi_rows: list[tuple[str, str, str]] = [
+            (BROWSE_SENTINEL, browse_label, "folder-open")
+        ] + [(path, name, icon) for name, path, icon in installed_apps]
+        lines: list[str] = []
+        for _, name, icon in rofi_rows:
+            safe_name = name.replace("\n", " ").replace("\0", "").replace("\x1f", "")
+            safe_icon = icon.replace("\n", "").replace("\0", "").replace("\x1f", "")
+            lines.append(f"{safe_name}\0icon\x1f{safe_icon}" if safe_icon else safe_name)
+        res = run_dialog_watched(
+            ["rofi", "-dmenu", "-i", "-show-icons", "-format", "i", "-p", title],
+            client_sock,
+            timeout,
+            stdin_data="\n".join(lines) + "\n",
+        )
+        if not res.ok or not res.text:
+            return res
+        try:
+            idx = int(res.text.strip())
+            chosen = rofi_rows[idx][0]
+        except (ValueError, IndexError):
+            return DialogResult(ok=False)
+        if chosen == BROWSE_SENTINEL:
+            desktop = os.path.expanduser("~/Desktop")
+            start = desktop if os.path.isdir(desktop) else os.path.expanduser("~")
+            return dialog_pick_file(title, start, client_sock, timeout)
+        return DialogResult(ok=True, text=chosen)
+
     backend = dialog_backend()
     rows: list[tuple[str, str]] = [(BROWSE_SENTINEL, browse_label)] + [
-        (path, name) for name, path in installed_apps
+        (path, name) for name, path, _ in installed_apps
     ]
     flat_args = [item for row in rows for item in row]
     if backend == "zenity":
@@ -775,10 +820,8 @@ def _is_svg_bytes(data: bytes) -> bool:
 
 
 def _fit_raster_pillow(data: bytes, size: int = ICON_SIZE) -> bytes | None:
-    try:
-        from PIL import Image  # type: ignore[import-not-found]
-    except ImportError:
-        return None
+    from PIL import Image  # type: ignore[import-not-found]
+
     try:
         with Image.open(io.BytesIO(data)) as img:
             if img.width < 1 or img.height < 1 or img.width * img.height > 30_000_000:
@@ -794,130 +837,19 @@ def _fit_raster_pillow(data: bytes, size: int = ICON_SIZE) -> bytes | None:
         return None
 
 
-def _fit_raster_cli(path: str, size: int = ICON_SIZE) -> bytes | None:
-    magick = shutil.which("magick") or shutil.which("convert")
-    if magick:
-        try:
-            proc = subprocess.run(
-                [
-                    magick,
-                    f"{path}[0]",
-                    "-resize",
-                    f"{size}x{size}",
-                    "-background",
-                    "none",
-                    "-gravity",
-                    "center",
-                    "-extent",
-                    f"{size}x{size}",
-                    "png:-",
-                ],
-                capture_output=True,
-                timeout=8,
-                check=True,
-            )
-            if proc.stdout.startswith(b"\x89PNG"):
-                return proc.stdout
-        except (OSError, subprocess.SubprocessError):
-            pass
-
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg:
-        vf = (
-            f"scale={size}:{size}:force_original_aspect_ratio=decrease,"
-            f"pad={size}:{size}:(ow-iw)/2:(oh-ih)/2:color=0x00000000"
-        )
-        try:
-            proc = subprocess.run(
-                [
-                    ffmpeg,
-                    "-v",
-                    "error",
-                    "-i",
-                    path,
-                    "-vf",
-                    vf,
-                    "-frames:v",
-                    "1",
-                    "-f",
-                    "image2pipe",
-                    "-vcodec",
-                    "png",
-                    "-",
-                ],
-                capture_output=True,
-                timeout=8,
-                check=True,
-            )
-            if proc.stdout.startswith(b"\x89PNG"):
-                return proc.stdout
-        except (OSError, subprocess.SubprocessError):
-            pass
-
-    return None
-
-
 def _render_svg_png(path: str, size: int = ICON_SIZE) -> bytes | None:
-    if shutil.which("rsvg-convert"):
-        try:
-            proc = subprocess.run(
-                ["rsvg-convert", "-w", str(size), "-h", str(size), "--keep-aspect-ratio", path],
-                capture_output=True,
-                timeout=8,
-                check=True,
-            )
-            if proc.stdout.startswith(b"\x89PNG"):
-                return proc.stdout
-        except (OSError, subprocess.SubprocessError):
-            pass
-
-    magick = shutil.which("magick") or shutil.which("convert")
-    if magick:
-        try:
-            proc = subprocess.run(
-                [
-                    magick,
-                    "-background",
-                    "none",
-                    path,
-                    "-resize",
-                    f"{size}x{size}",
-                    "-gravity",
-                    "center",
-                    "-extent",
-                    f"{size}x{size}",
-                    "png:-",
-                ],
-                capture_output=True,
-                timeout=8,
-                check=True,
-            )
-            if proc.stdout.startswith(b"\x89PNG"):
-                return proc.stdout
-        except (OSError, subprocess.SubprocessError):
-            pass
-
-    if shutil.which("inkscape"):
-        try:
-            proc = subprocess.run(
-                [
-                    "inkscape",
-                    "--export-type=png",
-                    f"--export-width={size}",
-                    f"--export-height={size}",
-                    "--export-filename=-",
-                    path,
-                ],
-                capture_output=True,
-                timeout=10,
-                check=True,
-            )
-            if proc.stdout.startswith(b"\x89PNG"):
-                return proc.stdout
-        except (OSError, subprocess.SubprocessError):
-            pass
-
-    return None
+    if not shutil.which("rsvg-convert"):
+        return None
+    try:
+        proc = subprocess.run(
+            ["rsvg-convert", "-w", str(size), "-h", str(size), "--keep-aspect-ratio", path],
+            capture_output=True,
+            timeout=8,
+            check=True,
+        )
+        return proc.stdout if proc.stdout.startswith(b"\x89PNG") else None
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 def load_icon_as_png_bytes(path: str, size: int = ICON_SIZE) -> bytes | None:
@@ -955,9 +887,7 @@ def load_icon_as_png_bytes(path: str, size: int = ICON_SIZE) -> bytes | None:
     if not _is_known_image_bytes(raw):
         return None
 
-    png = _fit_raster_pillow(raw, size=size) or _fit_raster_cli(path, size=size)
-    if png is None and raw.startswith(b"\x89PNG\r\n\x1a\n") and len(raw) <= 29_000:
-        png = raw
+    png = _fit_raster_pillow(raw, size=size)
     if png and png.startswith(b"\x89PNG") and len(base64.b64encode(png)) <= MAX_ICON_B64_LEN:
         return png
     return None
@@ -1522,7 +1452,7 @@ class AppStore:
             return False
 
     @staticmethod
-    def list_installed_desktop_apps() -> list[tuple[str, str]]:
+    def list_installed_desktop_apps() -> list[tuple[str, str, str]]:
         found: dict[str, str] = {}
         for d in data_dirs():
             app_root = os.path.join(d, "applications")
@@ -1534,7 +1464,7 @@ class AppStore:
                         continue
                     rel = os.path.relpath(os.path.join(root, fn), app_root)
                     found.setdefault(rel, os.path.join(root, fn))
-        out: list[tuple[str, str]] = []
+        out: list[tuple[str, str, str]] = []
         for path in found.values():
             entry = parse_desktop_entry(path)
             if (
@@ -1543,7 +1473,8 @@ class AppStore:
                 and entry.get("hidden", "").lower() != "true"
             ):
                 name = clean_name(entry.get("name", "?"), 60) or "?"
-                out.append((name, path))
+                icon = entry.get("icon", "").strip()
+                out.append((name, path, icon))
         return sorted(out, key=lambda x: x[0].lower())
 
     def _custom_icon_paths(self, app_id: str) -> tuple[str, str]:

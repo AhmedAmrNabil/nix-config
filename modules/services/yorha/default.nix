@@ -9,6 +9,7 @@
           python
           pkgs.playerctl
           pkgs.wireplumber
+          pkgs.rofi
           pkgs.kdePackages.kdialog
           pkgs.librsvg
           pkgs.pciutils
