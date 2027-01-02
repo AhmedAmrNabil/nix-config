@@ -37,14 +37,49 @@ jobs:
             before="${{ github.event.before }}"
             if [ -z "$(git cat-file -t "$before" 2>/dev/null)" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
               # first push to the branch / before-sha not available — fall back to just this commit
-              changed_dirs=$(git diff-tree --no-commit-id --name-only -r HEAD | grep '^packages/.*\.nix$' | cut -d'/' -f2 | sort -u || true)
+              changed_dirs=$(git diff-tree --no-commit-id --name-only -r HEAD | grep '^packages/' | cut -d'/' -f2 | sort -u || true)
+              if [ -n "$changed_dirs" ]; then
+                packages=$(echo "$changed_dirs" | jq -R . | jq -s -c .)
+              else
+                packages="[]"
+              fi
             else
-              changed_dirs=$(git diff --name-only "$before" HEAD | grep '^packages/.*\.nix$' | cut -d'/' -f2 | sort -u || true)
-            fi
-            if [ -n "$changed_dirs" ]; then
-              packages=$(echo "$changed_dirs" | jq -R . | jq -s -c .)
-            else
-              packages="[]"
+              # Compare .drvPath of every package before vs after (Hydra-style) so
+              # changes to patches, hooks, or upstream deps like lito trigger rebuilds.
+              eval_drvs() {
+                local ref="$1"
+                local out
+                if out=$(nix eval --json "$ref#packages.x86_64-linux" --apply \
+                  'builtins.mapAttrs (_: p: p.drvPath)' 2>/dev/null); then
+                  printf '%s\n' "$out"
+                  return 0
+                fi
+
+                # Fallback when a package fails to evaluate (e.g. broken/unfree):
+                # evaluate each attribute individually so the rest still get diffed.
+                local names name drv
+                names=$(nix eval --json "$ref#packages.x86_64-linux" --apply 'builtins.attrNames')
+                {
+                  for name in $(echo "$names" | jq -r '.[]'); do
+                    if drv=$(nix eval --raw "$ref#packages.x86_64-linux.$name.drvPath" 2>/dev/null); then
+                      jq -n --arg k "$name" --arg v "$drv" '{($k): $v}'
+                    else
+                      echo "::warning::Skipping $name ($ref): failed to evaluate drvPath" >&2
+                    fi
+                  done
+                } | jq -s -c 'add // {}'
+              }
+
+              git worktree add --detach /tmp/before "$before" >/dev/null
+              trap 'git worktree remove --force /tmp/before >/dev/null 2>&1 || true' EXIT
+
+              eval_drvs "git+file:///tmp/before" > /tmp/before-drvs.json
+              eval_drvs "." > /tmp/after-drvs.json
+
+              packages=$(jq -c -n \
+                --slurpfile before /tmp/before-drvs.json \
+                --slurpfile after /tmp/after-drvs.json \
+                '$after[0] | to_entries | map(select(.value != $before[0][.key]) | .key)')
             fi
           else
             packages=$(nix eval --json .#packages.x86_64-linux --apply 'builtins.attrNames')
