@@ -174,8 +174,9 @@
     in
     {
       imports = with self.homeModules; [
-        shell
         # alacritty
+        # hyprland
+        # quickshell
         btop
         catppuccin
         cava
@@ -183,20 +184,20 @@
         distrobox
         foot
         git
-        # hyprland
         kde
         micro
         microsoft-edge
         nh
         only-office
-        # quickshell
         reboot-to-eac
         reboot-to-windows
         rofi
         scrcpy
+        shell
         spotify
         tmux
         vscode
+        yorha
         inputs.nix-index-database.homeModules.default
       ];
 
@@ -213,6 +214,7 @@
         enable = true;
         package = safeeyes-full;
       };
+
 
       xdg.configFile."systemd/user/app-epic\\x2dgames\\x2dlauncher@.service.d/memory.conf".text = ''
         [Service]
