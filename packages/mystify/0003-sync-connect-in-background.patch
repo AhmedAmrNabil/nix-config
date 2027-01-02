@@ -1,0 +1,194 @@
+--- a/crates/mystify/src/connect/mod.rs
++++ b/crates/mystify/src/connect/mod.rs
+@@ -987,6 +987,7 @@ fn publish_cluster(
+         s.cluster = Some(view);
+         s.revision = s.revision.wrapping_add(1);
+     });
++    crate::tray::wake();
+     remote
+ }
+ 
+@@ -1036,6 +1037,7 @@ async fn refresh_web_devices_if_due(
+ fn optimistic_command(tx: &watch::Sender<ConnectState>, target: &str, cmd: &Value) {
+     let endpoint = cmd["endpoint"].as_str().unwrap_or_default();
+     let now = now_ms();
++    let mut updated = false;
+     tx.send_modify(|s| {
+         let Some(cluster) = s.cluster.as_mut() else {
+             return;
+@@ -1081,7 +1083,11 @@ fn optimistic_command(tx: &watch::Sender<ConnectState>, target: &str, cmd: &Valu
+             }
+         }
+         s.revision = s.revision.wrapping_add(1);
++        updated = true;
+     });
++    if updated {
++        crate::tray::wake();
++    }
+ }
+ 
+ fn optimistic_volume(tx: &watch::Sender<ConnectState>, target: &str, raw: u32) {
+@@ -1122,12 +1128,17 @@ impl Receiver {
+         tokio::spawn(async move {
+             loop {
+                 if !*flag.borrow() {
++                    let mut had_state = false;
+                     tx.send_modify(|s| {
++                        had_state = s.connected || s.cluster.is_some();
+                         s.enabled = false;
+                         s.connected = false;
+                         s.status = "Off".into();
+                         s.cluster = None;
+                     });
++                    if had_state {
++                        crate::tray::wake();
++                    }
+                     if flag.changed().await.is_err() {
+                         break;
+                     }
+@@ -1171,10 +1182,15 @@ impl Receiver {
+                     if !*flag.borrow() {
+                         break;
+                     }
++                    let mut was_connected = false;
+                     tx.send_modify(|s| {
++                        was_connected = s.connected;
+                         s.connected = false;
+                         s.status = err.into();
+                     });
++                    if was_connected {
++                        crate::tray::wake();
++                    }
+                     if matches!(err, "Rate limited" | "Connect access denied") {
+                         delay = 120;
+                     }
+--- a/crates/mystify/src/main.rs
++++ b/crates/mystify/src/main.rs
+@@ -869,9 +869,7 @@ impl App for Mystify {
+             if !d.extra.features.disable_mix {
+                 d.mix_tick();
+             }
+-            if d.v.connect_remote.is_empty() {
+-                d.audio = d.apply_upnp_display(&a);
+-            }
++            d.sync_background_audio(&a);
+             if let Some(media) = &mut d.media {
+                 d.v.media_error = media.sync(&d.audio).is_err();
+             }
+@@ -941,9 +939,7 @@ impl App for Mystify {
+             d.local = a.clone();
+             d.sync_upnp_playback();
+             d.mix_tick();
+-            if d.v.connect_remote.is_empty() {
+-                d.audio = d.apply_upnp_display(&a);
+-            }
++            d.sync_background_audio(&a);
+             if let Some(media) = &mut d.media {
+                 d.v.media_error = media.sync(&d.audio).is_err();
+             }
+--- a/crates/mystify/src/media.rs
++++ b/crates/mystify/src/media.rs
+@@ -456,8 +456,24 @@ mod linux {
+                     }
+                     changed.push("Metadata");
+                 } else if let Some(song) = &a.now_playing {
++                    let artists = if !song.artists.is_empty() {
++                        song.artists.iter().map(|x| x.name.clone()).collect()
++                    } else if !song.artist_names.is_empty() {
++                        vec![song.artist_names.clone()]
++                    } else {
++                        Vec::new()
++                    };
++                    let album = song.album.as_ref().map(|x| x.name.clone());
+                     let art_url = song.art.pick(640).filter(|u| !u.is_empty());
+-                    if state.duration_ms != song.duration_ms || state.art_url != art_url {
++                    if state.title != song.title
++                        || state.artists != artists
++                        || state.album != album
++                        || state.duration_ms != song.duration_ms
++                        || state.art_url != art_url
++                    {
++                        state.title = song.title.clone();
++                        state.artists = artists;
++                        state.album = album;
+                         state.duration_ms = song.duration_ms;
+                         state.art_url = art_url;
+                         changed.push("Metadata");
+--- a/crates/mystify/src/session.rs
++++ b/crates/mystify/src/session.rs
+@@ -1430,12 +1430,37 @@ fn evict_page_map(
+         }
+     }
+ 
+-    fn active_remote_id(&self, local: &PlayerState) -> Option<String> {
++    /// Refresh `connect_remote` and `audio` when no UI frame is running
++    /// (minimized/tray or covered window), using a non-consuming Connect
++    /// snapshot so visible-mode error notifications aren't lost.
++    pub fn sync_background_audio(&mut self, local: &Arc<PlayerState>) {
++        let connect = self.connect.snapshot();
++        let remote_id = self.active_remote_id(&connect, local.as_ref());
++        if remote_id.is_some()
++            && self.v.connect_remote.is_empty()
++            && local.ab_repeat != mystify_player::AbRepeat::Off
++        {
++            self.player.send(PlayerCommand::SetAbRepeat {
++                generation: local.playback_generation,
++                action: mystify_player::AbRepeatAction::Clear,
++            });
++        }
++        self.v.connect_remote = remote_id.unwrap_or_default();
++        let display = match connect.cluster.as_ref() {
++            Some(cluster) if !self.v.connect_remote.is_empty() => {
++                Arc::new(self.build_remote_state(&connect, cluster, local.as_ref(), now_ms()))
++            }
++            _ => local.clone(),
++        };
++        self.audio = self.apply_upnp_display(&display);
++    }
++
++    fn active_remote_id(&self, connect: &connect::ConnectState, local: &PlayerState) -> Option<String> {
+         // The local queue drives DLNA even though the local audio output is paused.
+-        if self.v.casting.upnp.is_active() || self.extra.no_connect || !self.v.connect.enabled || !self.v.connect.connected {
++        if self.v.casting.upnp.is_active() || self.extra.no_connect || !connect.enabled || !connect.connected {
+             return None;
+         }
+-        let cluster = self.v.connect.cluster.as_ref()?;
++        let cluster = connect.cluster.as_ref()?;
+         if !cluster.active_is_remote(&self.extra.connect_id) {
+             return None;
+         }
+@@ -1602,6 +1627,7 @@ fn evict_page_map(
+     }
+     fn build_remote_state(
+         &self,
++        connect: &connect::ConnectState,
+         cluster: &connect::ClusterView,
+         local: &PlayerState,
+         now: u64,
+@@ -1702,7 +1728,7 @@ fn evict_page_map(
+         state.paused = remote.is_paused;
+         state.position_ms = remote.position_at(now);
+         state.duration_ms = duration;
+-        state.ab_repeat_available = connect::AbKey::current(&self.v.connect, &cluster.active_device_id).is_some();
++        state.ab_repeat_available = connect::AbKey::current(connect, &cluster.active_device_id).is_some();
+         if state.ab_repeat_available {
+             state.ab_repeat = self.v.remote_ab.markers();
+         }
+@@ -2296,7 +2322,7 @@ fn evict_page_map(
+         self.local = local.clone();
+         self.sync_connect(ctx);
+         self.mix_tick();
+-        let remote_id = self.active_remote_id(local.as_ref());
++        let remote_id = self.active_remote_id(&self.v.connect, local.as_ref());
+         if remote_id.is_some() && self.v.connect_remote.is_empty() && local.ab_repeat != mystify_player::AbRepeat::Off {
+             self.player.send(PlayerCommand::SetAbRepeat {
+                 generation: local.playback_generation,
+@@ -2314,7 +2340,7 @@ fn evict_page_map(
+         }
+         let display = match self.v.connect.cluster.as_ref() {
+             Some(cluster) if !self.v.connect_remote.is_empty() => {
+-                Arc::new(self.build_remote_state(cluster, local.as_ref(), now_ms()))
++                Arc::new(self.build_remote_state(&self.v.connect, cluster, local.as_ref(), now_ms()))
+             }
+             _ => local,
+         };

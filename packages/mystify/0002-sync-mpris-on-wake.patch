@@ -1,9 +1,9 @@
 --- a/crates/mystify/src/main.rs
 +++ b/crates/mystify/src/main.rs
-@@ -759,12 +759,12 @@
-             d.local = a.clone();
-             d.sync_upnp_playback();
-             d.mix_tick();
+@@ -869,12 +869,12 @@ impl App for Mystify {
+             if !d.extra.features.disable_mix {
+                 d.mix_tick();
+             }
 -            if let Some(media) = &mut d.media {
 -                d.v.media_error = media.sync(&a).is_err();
 -            }
@@ -16,8 +16,8 @@
              d.tick_listening();
              d.tick_output_profile();
              d.sleep_poll(None);
-@@ -819,9 +819,17 @@
-         self.pump_tray(ctx);
+@@ -937,9 +937,17 @@ impl App for Mystify {
+         self.pump_menu(ctx, false);
          // A covered window gets no frames, and the next song still needs its transition.
          if let Some(d) = self.desk.as_mut() {
 -            d.local = d.player.snapshot();

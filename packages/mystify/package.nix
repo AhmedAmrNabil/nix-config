@@ -30,16 +30,16 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "mystify";
-  version = "0.10.3";
+  version = "0.10.8";
 
   src = fetchFromGitHub {
     owner = "Angelydapeely56";
     repo = "Mystify";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-EPZzbld+pSZCNQRFGLG6yMLBAmQrutU4clnJbtLbmIE=";
+    hash = "sha256-rInEmvMo2hRa+/zrRHUYnFsHyUp04x6DzX3wpx+tVv4=";
   };
 
-  cargoHash = "sha256-+D5eWqQAjwlOBok94wRSI43nEDFja0NWL0Oi9Ne5cIE=";
+  cargoHash = "sha256-F0lUJfAu6Cn37yUfrgBWRR/S4NB+myRWhU3Qs9RMDHk=";
 
   strictDeps = true;
   __structuredAttrs = true;
@@ -47,6 +47,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   patches = [
     ./0001-disable-updater.patch
     ./0002-sync-mpris-on-wake.patch
+    ./0003-sync-connect-in-background.patch
   ];
 
   postPatch = lib.optionalString finalAttrs.finalPackage.doCheck ''
