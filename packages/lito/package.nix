@@ -22,48 +22,15 @@
   cargo,
   rustc,
 }:
-
-let
-  rstdSrc = fetchFromGitHub {
-    owner = "litocpp";
-    repo = "rstd";
-    rev = "28a4be1dba939dbf830ff2b3628770d81a5ac5e5";
-    hash = "sha256-z8MKP6Xo0tVwBDOQAfaJCFy+a9iJJHOvNLqI+Q6Xd4Q=";
-  };
-  ligraphSrc = fetchFromGitHub {
-    owner = "litocpp";
-    repo = "ligraph";
-    rev = "9df4a627d4286a91ef21d0316af96e65926b76d1";
-    hash = "sha256-0quA8uQ7KIddQWaCwFRtm6FjZo3ZEq6M66F4HGlbGn0=";
-  };
-  luatoSrc = fetchFromGitHub {
-    owner = "litocpp";
-    repo = "luato";
-    rev = "ff2f2cd4a39848b730e9dce6916f0dbbf632784b";
-    hash = "sha256-nbHbsK/fbYtdz3WxmksgYVh69WVwsDpakvqrVuHlCaI=";
-  };
-  licryptoSrc = fetchFromGitHub {
-    owner = "litocpp";
-    repo = "licrypto";
-    rev = "dc7c686a3659b5708abe38b4b682a3108fd887c6";
-    hash = "sha256-jq+J96Dl+tklbx71O+2wpOiYHOTEGkYKfmoqD7fTnW0=";
-  };
-  lirestoSrc = fetchFromGitHub {
-    owner = "litocpp";
-    repo = "liresto";
-    rev = "f5edd2cd78f5efccee9ff68b0e89197cc8269d3c";
-    hash = "sha256-2hx9bhk0Ogkkz2lgHUSK+yMNhVJCMx2DvBk8ql20SzU=";
-  };
-in
 llvmPackages_22.libcxxStdenv.mkDerivation (finalAttrs: {
   pname = "lito";
-  version = "0.8.23";
+  version = "0.8.24";
 
   src = fetchFromGitHub {
     owner = "litocpp";
     repo = "lito";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-tN1Lfohg/KZkBmC2uo8Y7X89Zqqeuzoj49Jl5ygAb8s=";
+    hash = "sha256-Erfpb5AxD7It16QAwLVtw5Sw5BifpXz/NkyC3TvT/XQ=";
   };
 
   patches = [
@@ -86,18 +53,22 @@ llvmPackages_22.libcxxStdenv.mkDerivation (finalAttrs: {
   cmakeFlags = [
     (lib.cmakeBool "CMAKE_INTERPROCEDURAL_OPTIMIZATION" false)
     (lib.cmakeBool "LITO_USE_SYSTEM_ZSTD" true)
+    (lib.cmakeBool "BUILD_TESTING" finalAttrs.finalPackage.doCheck)
     (lib.cmakeBool "FETCHCONTENT_FULLY_DISCONNECTED" true)
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_RSTD" "${rstdSrc}")
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_LIGRAPH" "${ligraphSrc}")
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_LUATO" "${luatoSrc}")
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_LICRYPTO" "${licryptoSrc}")
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_LIRESTO" "${lirestoSrc}")
-  ];
+  ]
+  ++ lib.mapAttrsToList (
+    name: dep:
+    lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_${lib.toUpper name}" "${fetchFromGitHub {
+      inherit (dep) owner repo rev;
+      hash = dep.narHash;
+    }}"
+  ) (lib.importJSON "${finalAttrs.src}/deps.json");
+
+  cmakeBuildType = "Release";
 
   hardeningDisable = [ "fortify" ];
 
-  cmakeBuildType = "Release";
-  doCheck = false;
+  env.NIX_CFLAGS_COMPILE = "-Wno-unused-command-line-argument";
 
   passthru = {
     updateScript = nix-update-script { };
